@@ -22,19 +22,19 @@ Deno.serve(async (req: Request) => {
 
   const authorization = req.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!token) return json({ error: "Влез в администраторския профил отново." }, 401);
+  if (!token) return json({ error: "Please sign in to the administrator account again." }, 401);
 
   const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await userClient.auth.getUser(token);
   const { data: permitted, error: permissionError } = await userClient.rpc("sexsi_has_admin_permission", { p_permission: "publish_discord" });
-  if (authError || !authData.user || permissionError || permitted !== true) return json({ error: "Нямаш администраторски достъп." }, 403);
-  if (!BOT_TOKEN) return json({ error: "DISCORD_BOT_TOKEN не е конфигуриран." }, 500);
+  if (authError || !authData.user || permissionError || permitted !== true) return json({ error: "You do not have administrator access." }, 403);
+  if (!BOT_TOKEN) return json({ error: "DISCORD_BOT_TOKEN is not configured." }, 500);
 
   const db = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
   const { count: total, error: totalError } = await db.from("profiles").select("id", { count: "exact", head: true });
   const { count: connected, error: connectedError } = await db.from("profiles")
     .select("id", { count: "exact", head: true }).not("discord_user_id", "is", null).neq("discord_user_id", "");
-  if (totalError || connectedError) { console.error("discord-stats-publish database", totalError, connectedError); return json({ error: "Не успях да заредя статистиката от базата данни.", details: { total: totalError?.message, connected: connectedError?.message } }, 500); }
+  if (totalError || connectedError) { console.error("discord-stats-publish database", totalError, connectedError); return json({ error: "Could not load statistics from the database.", details: { total: totalError?.message, connected: connectedError?.message } }, 500); }
 
   const totalCount = total || 0;
   const connectedCount = connected || 0;
@@ -48,34 +48,34 @@ Deno.serve(async (req: Request) => {
   const discovery = await discoveryResponse.json().catch(() => ({}));
   console.log("discord-stats-publish discovery", discoveryResponse.status, JSON.stringify(discovery));
   if (!discoveryResponse.ok || !discovery.guild_id) {
-    return json({ error: "Ботът не може да достъпи съществуващ Discord канал, за да открие сървъра.", details: discovery }, 502);
+    return json({ error: "The bot cannot access an existing Discord channel to identify the server.", details: discovery }, 502);
   }
   const guildId = String(discovery.guild_id);
 
   const botUserResponse = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: "Bot " + BOT_TOKEN } });
   const botUser = await botUserResponse.json().catch(() => ({}));
   console.log("discord-stats-publish bot-user", botUserResponse.status, JSON.stringify({id: botUser.id, message: botUser.message, code: botUser.code}));
-  if (!botUserResponse.ok || !botUser.id) return json({ error: "Не успях да разпозная Discord бота." }, 502);
+  if (!botUserResponse.ok || !botUser.id) return json({ error: "Could not identify the Discord bot." }, 502);
 
   const payload = {
     embeds: [{
       title: "📊 SEXSI DISCORD STATISTICS",
-      description: "Официална статистика за свързването на Discord профилите със SEXSI акаунтите.",
+      description: "Official statistics for Discord accounts linked to SEXSI profiles.",
       color: 5793266,
       fields: [
-        { name: "🟢 СВЪРЗАНИ АКАУНТИ", value: String(connectedCount), inline: true },
-        { name: "⚪ НЕСВЪРЗАНИ", value: String(unlinkedCount), inline: true },
-        { name: "👥 ОБЩО ПРОФИЛИ", value: String(totalCount), inline: true },
-        { name: "📈 ПРОЦЕНТ СВЪРЗАНИ", value: percent + "%", inline: false }
+        { name: "🟢 LINKED ACCOUNTS", value: String(connectedCount), inline: true },
+        { name: "⚪ NOT LINKED", value: String(unlinkedCount), inline: true },
+        { name: "👥 TOTAL PROFILES", value: String(totalCount), inline: true },
+        { name: "📈 LINK RATE", value: percent + "%", inline: false }
       ],
-      footer: { text: "SEXSI TOURNAMENTS · Статистиката се обновява автоматично" },
+      footer: { text: "SEXSI TOURNAMENTS · Statistics update automatically" },
       timestamp: new Date().toISOString()
     }]
   };
 
   const { data: config, error: configError } = await db.from("sexsi_discord_stats_config")
     .select("guild_id,channel_id,message_id").eq("id", true).maybeSingle();
-  if (configError) return json({ error: "Не успях да прочета настройките на статистическия канал." }, 500);
+  if (configError) return json({ error: "Could not read the statistics channel settings." }, 500);
 
   let channelId = config?.channel_id as string | undefined;
   let messageId = config?.message_id as string | undefined;
@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
     const createPayload = {
       name: "discord-statistics",
       type: 0,
-      topic: "Публична статистика за свързаните Discord акаунти в SEXSI TOURNAMENTS.",
+      topic: "Public statistics for Discord accounts linked to SEXSI TOURNAMENTS.",
       permission_overwrites: [
         { id: guildId, type: 0, deny: "2048", allow: "1024" },
         { id: String(botUser.id), type: 1, deny: "0", allow: "84992" }
@@ -99,8 +99,8 @@ Deno.serve(async (req: Request) => {
     if (!createResponse.ok || !createdChannel.id) {
       return json({
         error: createResponse.status === 403
-          ? "Ботът няма право Manage Channels. Дай му това разрешение и опитай отново."
-          : "Discord не позволи създаването на канала.",
+          ? "The bot is missing the Manage Channels permission. Grant it and try again."
+          : "Discord did not allow the channel to be created.",
         details: createdChannel
       }, 502);
     }
@@ -113,20 +113,20 @@ Deno.serve(async (req: Request) => {
       method: "POST", headers: botHeaders, body: JSON.stringify(payload)
     });
     const posted = await postResponse.json().catch(() => ({}));
-    if (!postResponse.ok || !posted.id) return json({ error: "Каналът е създаден, но публикацията не можа да бъде изпратена.", details: posted }, 502);
+    if (!postResponse.ok || !posted.id) return json({ error: "The channel was created, but the message could not be sent.", details: posted }, 502);
     messageId = String(posted.id);
   } else {
     const editResponse = await fetch("https://discord.com/api/v10/channels/" + channelId + "/messages/" + messageId, {
       method: "PATCH", headers: botHeaders, body: JSON.stringify(payload)
     });
     const edited = await editResponse.json().catch(() => ({}));
-    if (!editResponse.ok) return json({ error: "Каналът съществува, но статистиката не можа да се обнови.", details: edited }, 502);
+    if (!editResponse.ok) return json({ error: "The channel exists, but the statistics could not be updated.", details: edited }, 502);
   }
 
   const { error: saveError } = await db.from("sexsi_discord_stats_config").upsert({
     id: true, guild_id: guildId, channel_id: channelId, message_id: messageId, updated_at: new Date().toISOString()
   }, { onConflict: "id" });
-  if (saveError) return json({ error: "Статистиката е публикувана, но настройките не можаха да се запазят." }, 500);
+  if (saveError) return json({ error: "Statistics were published, but the settings could not be saved." }, 500);
 
   return json({ success: true, created, channel_id: channelId, message_id: messageId, connected: connectedCount, total: totalCount });
 });
