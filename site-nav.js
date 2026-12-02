@@ -33,29 +33,29 @@
   toggle.className="sexsi-global-nav-toggle";
   toggle.setAttribute("aria-expanded","false");
   toggle.setAttribute("aria-controls","sexsiGlobalMenu");
-  toggle.textContent="☰ МЕНЮ";
+  toggle.textContent="☰ MENU";
   var panel=document.createElement("div");
   panel.className="sexsi-global-nav-panel";
   panel.id="sexsiGlobalMenu";
   panel.hidden=true;
 
   var links=[
-    ["index.html","НАЧАЛО"],
-    ["tournaments.html","ТУРНИРИ"],
-    ["community.html","BG COMMUNITY"],
-    ["tournament-001.html","АКТИВЕН ТУРНИР"],
-    ["matches.html","МОИТЕ ДВУБОИ"],
-    ["bracket.html","ТУРНИРНА СХЕМА"],
-    ["messages.html","ЛИЧНИ СЪОБЩЕНИЯ"],
-    ["news.html","НОВИНИ"],
-    ["recruitment.html","КАРИЕРИ В SEXSI"],
-    ["ranking.html","КЛАСАЦИЯ"],
-    ["archive.html","АРХИВ"],
-    ["profile.html","МОЯТ ПРОФИЛ"],
-    ["privacy.html","ПОВЕРИТЕЛНОСТ"]
+    ["index.html","HOME"],
+    ["tournaments.html","TOURNAMENTS"],
+    ["community.html","COMMUNITY"],
+    ["tournament-001.html","ACTIVE TOURNAMENT"],
+    ["matches.html","MY MATCHES"],
+    ["bracket.html","TOURNAMENT BRACKET"],
+    ["messages.html","DIRECT MESSAGES"],
+    ["news.html","NEWS"],
+    ["recruitment.html","CAREERS"],
+    ["ranking.html","LEADERBOARD"],
+    ["archive.html","ARCHIVE"],
+    ["profile.html","MY PROFILE"],
+    ["privacy.html","PRIVACY POLICY"]
   ];
   var nav=document.createElement("nav");
-  nav.setAttribute("aria-label","Основна навигация");
+  nav.setAttribute("aria-label","Main navigation");
   links.forEach(function(item){
     var a=document.createElement("a");
     a.href=item[0];
@@ -69,7 +69,7 @@
   var adminLink=document.createElement("a");
   adminLink.href="admin.html";
   adminLink.className="sexsi-admin-nav-link";
-  adminLink.textContent="🛡 АДМИНИСТРАТИВЕН ПАНЕЛ";
+  adminLink.textContent="🛡 ADMIN PANEL";
   adminLink.hidden=true;
   nav.appendChild(adminLink);
 
