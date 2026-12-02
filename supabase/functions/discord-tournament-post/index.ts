@@ -10,7 +10,7 @@ const SITE_URL = "https://sexsi-tournament.github.io/sexsi-tournaments/";
 const BRACKET_URL = "https://sexsi-tournament.github.io/sexsi-tournaments/bracket.html";
 
 function bgDate(value: string) {
-  return new Intl.DateTimeFormat("bg-BG", {
+  return new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Sofia",
     day: "2-digit", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit", hour12: false
@@ -77,36 +77,36 @@ Deno.serve(async (req: Request) => {
     .select("id", { count: "exact", head: true }).eq("tournament_id", "SEXSI-1V1-001");
   if (countError) return Response.json({ error: "Registration count unavailable" }, { status: 500, headers: corsHeaders });
 
-  const status = tournament.status === "open" ? "ОТВОРЕН" :
-    tournament.status === "closed" ? "ЗАТВОРЕН" :
-    tournament.status === "completed" ? "ПРИКЛЮЧИЛ" : String(tournament.status).toUpperCase();
+  const status = tournament.status === "open" ? "OPEN" :
+    tournament.status === "closed" ? "CLOSED" :
+    tournament.status === "completed" ? "COMPLETED" : String(tournament.status).toUpperCase();
 
   const payload = {
     embeds: [{
       title: "🏆 " + tournament.name,
-      description: "Официален турнир по **Standoff 2** за българската общност SEXSI.",
+      description: "Official **Standoff 2** tournament hosted by SEXSI.",
       color: 15548997,
       fields: [
-        { name: "🎮 Режим", value: "1v1 · BO1", inline: true },
-        { name: "📊 Статус", value: status, inline: true },
-        { name: "👥 Участници", value: String(count ?? 0) + "/" + String(tournament.max_players), inline: true },
-        { name: "📝 Краен срок за записване", value: bgDate(tournament.registration_deadline) + " ч.", inline: false },
-        { name: "🚀 Начало на турнира", value: bgDate(tournament.start_at) + " ч.", inline: false },
-        { name: "🏅 Отличие", value: tournament.prize || "Специална награда", inline: false }
+        { name: "🎮 FORMAT", value: "1v1 · BO1", inline: true },
+        { name: "📊 STATUS", value: status, inline: true },
+        { name: "👥 PLAYERS", value: String(count ?? 0) + "/" + String(tournament.max_players), inline: true },
+        { name: "📝 REGISTRATION DEADLINE", value: bgDate(tournament.registration_deadline), inline: false },
+        { name: "🚀 TOURNAMENT START", value: bgDate(tournament.start_at), inline: false },
+        { name: "🏅 PRIZE", value: tournament.prize || "Special prize", inline: false }
       ],
-      footer: { text: "SEXSI TOURNAMENTS · Официална турнирна информация" }
+      footer: { text: "SEXSI TOURNAMENTS · Official tournament information" }
     }],
     components: [{
       type: 1,
       components: [
-        { type: 2, style: 1, label: "ЗАПИШИ СЕ", custom_id: "sexsi_signup:" + tournament.id },
-        { type: 2, style: 5, label: "ОТВОРИ САЙТА", url: SITE_URL },
-        { type: 2, style: 5, label: "ТУРНИРНА СХЕМА", url: BRACKET_URL }
+        { type: 2, style: 1, label: "SIGN UP", custom_id: "sexsi_signup:" + tournament.id },
+        { type: 2, style: 5, label: "OPEN WEBSITE", url: SITE_URL },
+        { type: 2, style: 5, label: "BRACKET", url: BRACKET_URL }
       ]
     }]
   };
 
-  await addEnglishTranslation(payload);
+  // English-only Discord announcement.
   const response = await fetch("https://discord.com/api/v10/channels/" + CHANNEL_ID + "/messages", {
     method: "POST",
     headers: { "Authorization": "Bot " + DISCORD_BOT_TOKEN, "Content-Type": "application/json" },
