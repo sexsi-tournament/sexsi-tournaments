@@ -19,14 +19,14 @@ Deno.serve(async (req: Request) => {
   if (error || !data.user || permissionError || permitted !== true) return Response.json({error:"Forbidden"},{status:403,headers});
   const payload = {
     embeds: [{
-      title: "🤝 НАМЕРИ СИ ОТБОР · SEXSI",
-      description: "Търсиш отбор или имаш отбор и търсиш играчи за Standoff 2?\n\nИзбери подходящия бутон и попълни кратката форма. Обявата ти ще бъде публикувана автоматично тук.\n\n🎮 Игрово име и Player ID\n🏅 Ранг\n🎯 Какво търсиш\n💬 Връзка с теб чрез Discord",
+      title: "🤝 FIND A TEAM · SEXSI",
+      description: "Looking for a team, or do you have a team and need Standoff 2 players?\n\nChoose the appropriate button and complete the short form. Your listing will be published here automatically.\n\n🎮 In-game name and Player ID\n🏅 Rank\n🎯 What you are looking for\n💬 Contact via Discord",
       color: 15548997,
       footer: {text:"SEXSI TOURNAMENTS · LFG"}
     }],
     components: [{type:1,components:[
-      {type:2,style:3,label:"ТЪРСЯ ОТБОР",custom_id:"sexsi_lft:team"},
-      {type:2,style:1,label:"ТЪРСЯ ИГРАЧИ",custom_id:"sexsi_lft:players"}
+      {type:2,style:3,label:"FIND A TEAM",custom_id:"sexsi_lft:team"},
+      {type:2,style:1,label:"FIND PLAYERS",custom_id:"sexsi_lft:players"}
     ]}]
   };
   const listResponse = await fetch("https://discord.com/api/v10/channels/"+CHANNEL+"/messages?limit=50", {
@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
   });
   const recent = listResponse.ok ? await listResponse.json().catch(()=>[]) : [];
   const existing = Array.isArray(recent) ? recent.find((m:any) =>
-    m.author?.bot && m.embeds?.some((e:any) => e.title === "🤝 НАМЕРИ СИ ОТБОР · SEXSI")
+    m.author?.bot && m.embeds?.some((e:any) => e.title === "🤝 FIND A TEAM · SEXSI")
   ) : null;
   const response = await fetch("https://discord.com/api/v10/channels/"+CHANNEL+"/messages"+(existing ? "/"+existing.id : ""),{
     method: existing ? "PATCH" : "POST",
