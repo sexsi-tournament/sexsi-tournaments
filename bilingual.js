@@ -83,6 +83,7 @@
   const observer = new MutationObserver(records => {
     for (const record of records) {
       if (record.type === "characterData") translateNode(record.target);
+      else if (record.type === "attributes") translateAttributes(record.target);
       else record.addedNodes.forEach(scan);
     }
   });
