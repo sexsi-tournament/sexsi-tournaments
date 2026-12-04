@@ -771,16 +771,17 @@ header .player-menu-button .sexsi-en{
 
 <section id="featured-tournament">
   <div class="featured-wrap">
-    <div class="official">АКТИВЕН ТУРНИР</div>
+    <div class="official">ЗАВЪРШЕН ТУРНИР</div>
     <h2>SEXSI 1V1 CUP <span>#001</span></h2>
     <div class="prize">5 000 GOLD</div>
     <div class="prize-label">НАГРАДА ЗА ПОБЕДИТЕЛЯ</div>
-    <div id="registrationStatus" class="status" style="margin:14px 0;color:#48d98a">● ОТВОРЕНО ЗА РЕГИСТРАЦИЯ</div>
+    <div id="registrationStatus" class="status" style="margin:14px 0;color:#e9bd59;border-color:#8b6b2e">● ТУРНИРЪТ Е ЗАВЪРШЕН</div>
     <div id="registrationCount" class="featured-info">👥 Участници: зареждане... / 16</div>
-    <div class="featured-info">Начало: 18.11.2026 · Двубоите продължават според графика.</div>
+    <div class="featured-info">🥇 Шампион: BlitZ · Финал: 16:10 срещу Diablo1</div>
+    <div class="featured-info">✅ Наградата от 5 000 Gold е изплатена и потвърдена.</div>
     <div class="featured-actions" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-top:20px">
       <a class="btn" href="tournament-001.html" style="margin-top:0">ПОВЕЧЕ ИНФОРМАЦИЯ</a>
-      <span class="btn" aria-disabled="true" style="cursor:not-allowed;opacity:.72;margin-top:0">МЕСТАТА СА ЗАПЪЛНЕНИ</span>
+      <a class="btn" href="archive.html" style="margin-top:0">ОФИЦИАЛНИ РЕЗУЛТАТИ</a>
     </div>
   </div>
 </section>
@@ -826,7 +827,7 @@ header .player-menu-button .sexsi-en{
   <div class="cards">
     <a class="card quick-link-card" href="news.html"><strong>ПОСЛЕДНИ НОВИНИ</strong><span>Виж официалните съобщения и актуалната информация.</span><em class="quick-link-cta">КЪМ НОВИНИТЕ</em></a>
     <a class="card quick-link-card" href="ranking.html"><strong>КЛАСАЦИЯ</strong><span>Следи позициите и представянето на играчите.</span><em class="quick-link-cta">ВИЖ КЛАСАЦИЯТА</em></a>
-    <a class="card quick-link-card" href="tournament-001.html"><strong>АКТИВЕН ТУРНИР</strong><span>Информация за SEXSI 1V1 CUP #001 и записването.</span><em class="quick-link-cta">КЪМ ТУРНИРА</em></a>
+    <a class="card quick-link-card" href="archive.html"><strong>ЗАВЪРШЕН ТУРНИР</strong><span>SEXSI 1V1 CUP #001 · Шампион BlitZ · 5 000 Gold изплатени.</span><em class="quick-link-cta">ВИЖ РЕЗУЛТАТИТЕ</em></a>
   </div>
 </section>
 
@@ -921,13 +922,7 @@ header .player-menu-button .sexsi-en{
 
       countElement.textContent = "👥 Участници: " + count + " / 16";
 
-      if(count >= 16){
-        statusElement.textContent = "● МЕСТАТА СА ЗАПЪЛНЕНИ";
-        statusElement.style.color = "#ff454b";
-      }else{
-        statusElement.textContent = "● ОТВОРЕНО ЗА РЕГИСТРАЦИЯ";
-        statusElement.style.color = "#48d98a";
-      }
+      // Турнирът #001 е приключен. Статусът остава затворен независимо от броя регистрации.
 
     }catch(error){
       showCountError(error.message);
