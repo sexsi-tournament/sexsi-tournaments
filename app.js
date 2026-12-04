@@ -405,6 +405,93 @@ document.getElementById("loginForm").addEventListener("submit", async function(e
   await loadPlayerProfile(data.user);
 });
 
+// ВЪЗСТАНОВЯВАНЕ НА ЗАБРАВЕНА ПАРОЛА
+const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+if (forgotPasswordButton) {
+  forgotPasswordButton.addEventListener("click", async function() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const message = document.getElementById("forgotPasswordMessage");
+    if (!email) {
+      message.textContent = "Първо въведи имейл адреса, с който си регистриран.";
+      message.style.color = "#ff7777";
+      document.getElementById("loginEmail").focus();
+      return;
+    }
+    forgotPasswordButton.disabled = true;
+    message.style.color = "#aaa";
+    message.textContent = "Изпращане на линк за възстановяване...";
+    const redirectUrl = new URL(window.location.href);
+    redirectUrl.searchParams.set("password-recovery", "1");
+    redirectUrl.hash = "";
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl.toString() });
+    forgotPasswordButton.disabled = false;
+    if (error) {
+      message.style.color = "#ff7777";
+      message.textContent = "Неуспешно изпращане: " + error.message;
+      return;
+    }
+    message.style.color = "#65e69a";
+    message.textContent = "Ако този имейл е регистриран, ще получиш линк за смяна на паролата. Провери и папка СПАМ.";
+  });
+}
+
+function showPasswordRecoveryForm() {
+  const card = document.getElementById("resetPasswordCard");
+  if (card) {
+    card.style.display = "block";
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") showPasswordRecoveryForm();
+});
+
+const resetPasswordForm = document.getElementById("resetPasswordForm");
+if (resetPasswordForm) {
+  resetPasswordForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const password = document.getElementById("newPassword").value;
+    const confirmation = document.getElementById("confirmNewPassword").value;
+    const message = document.getElementById("resetPasswordMessage");
+    if (password.length < 6) {
+      message.textContent = "Паролата трябва да е поне 6 символа.";
+      return;
+    }
+    if (password !== confirmation) {
+      message.textContent = "Двете пароли не съвпадат.";
+      return;
+    }
+    const button = resetPasswordForm.querySelector("button[type='submit']");
+    button.disabled = true;
+    button.textContent = "ЗАПАЗВАНЕ...";
+    const { error } = await db.auth.updateUser({ password });
+    if (error) {
+      message.style.color = "#ff7777";
+      message.textContent = "Грешка при смяната: " + error.message;
+      button.disabled = false;
+      button.textContent = "ЗАПАЗИ НОВАТА ПАРОЛА";
+      return;
+    }
+    message.style.color = "#65e69a";
+    message.textContent = "Паролата е сменена успешно. Вече можеш да влезеш с новата парола.";
+    await db.auth.signOut();
+    resetPasswordForm.reset();
+    button.disabled = false;
+    button.textContent = "ЗАПАЗИ НОВАТА ПАРОЛА";
+    const url = new URL(window.location.href);
+    url.searchParams.delete("password-recovery");
+    window.history.replaceState({}, "", url.toString());
+  });
+}
+
+(async function detectPasswordRecoveryPage() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("password-recovery") !== "1") return;
+  const { data } = await db.auth.getSession();
+  if (data.session) showPasswordRecoveryForm();
+})();
+
 // ВЪЗСТАНОВЯВАНЕ НА СЕСИЯТА
 (async function restorePlayerSession() {
   const { data, error } = await db.auth.getSession();
