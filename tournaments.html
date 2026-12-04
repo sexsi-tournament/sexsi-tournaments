@@ -63,7 +63,7 @@ section{padding:40px 5%}
 <div class="cards">
 
 <div class="card">
-<div class="status" id="tournamentStatus">● ОТВОРЕНО ЗА РЕГИСТРАЦИЯ</div>
+<div class="status" id="tournamentStatus" style="color:#ffbd55">● ТУРНИРЪТ Е ЗАВЪРШЕН</div>
 
 <h3>SEXSI 1V1 CUP #001</h3>
 <p>🎮 Игра: STANDOFF 2</p>
@@ -71,11 +71,12 @@ section{padding:40px 5%}
 <p>👥 Участници: <span id="participantCount">Зареждане...</span> / 16</p>
 <p>💰 Вход: БЕЗПЛАТЕН</p>
 <p>🏆 Награда: 5 000 GOLD</p>
-<p>📅 Краен срок: 25.11.2026</p>
-<p>🏆 Начало на турнира: 02.12.2026 · Двубоите могат да продължат и в следващите дни.</p>
+<p>🥇 Шампион: BlitZ</p>
+<p>📊 Финал: BlitZ 16:10 Diablo1</p>
+<p>✅ Наградата е изплатена и потвърдена.</p>
 
-<a class="btn" href="tournament-001.html">ПОВЕЧЕ ИНФОРМАЦИЯ</a>
-<a class="btn" id="registrationButton" href="profile.html?join=SEXSI-1V1-001">ЗАПИШИ СЕ ЗА ТУРНИРА</a>
+<a class="btn" href="archive.html">ВИЖ ОФИЦИАЛНИЯ АРХИВ</a>
+<a class="btn" href="tournament-001.html">ИНФОРМАЦИЯ ЗА ТУРНИРА</a>
 </div>
 
 <div class="card">
@@ -128,47 +129,17 @@ const tournamentSupabase = window.supabase.createClient(
 
 async function loadParticipantCount() {
   const countElement = document.getElementById("participantCount");
-  const statusElement = document.getElementById("tournamentStatus");
-  const button = document.getElementById("registrationButton");
-
-  const { data, error } = await tournamentSupabase.rpc(
-    "sexsi_get_registration_count"
-  );
-
+  const { data, error } = await tournamentSupabase.rpc("sexsi_get_registration_count");
   if (error) {
     countElement.textContent = "Временно недостъпно";
     console.error("Registration count error:", error.message);
     return;
   }
-
   const count = Number(data);
-
-  if (!Number.isInteger(count) || count < 0) {
-    countElement.textContent = "Временно недостъпно";
-    return;
-  }
-
-  countElement.textContent = count;
-
-  if (count >= 16) {
-    statusElement.textContent = "● МЕСТАТА СА ЗАПЪЛНЕНИ";
-    statusElement.style.color = "#ff454b";
-
-    button.textContent = "МЕСТАТА СА ЗАПЪЛНЕНИ";
-    button.classList.add("disabled");
-    button.removeAttribute("href");
-  } else {
-    statusElement.textContent = "● ОТВОРЕНО ЗА РЕГИСТРАЦИЯ";
-    statusElement.style.color = "#48d98a";
-
-    button.textContent = "ЗАПИШИ СЕ ЗА ТУРНИРА";
-    button.classList.remove("disabled");
-    button.href = "profile.html?join=SEXSI-1V1-001";
-  }
+  countElement.textContent = Number.isInteger(count) && count >= 0 ? count : "Временно недостъпно";
 }
 
 loadParticipantCount();
-setInterval(loadParticipantCount, 15000);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="chat-notifications.js?v=1"></script>
