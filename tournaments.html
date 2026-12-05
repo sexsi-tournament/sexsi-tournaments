@@ -100,12 +100,12 @@ section{padding:40px 5%}
 
 <section id="faq" aria-labelledby="faqHeading">
 <div class="heading" id="faqHeading">ЧЕСТО ЗАДАВАНИ ВЪПРОСИ</div>
-<p style="color:#999;margin-top:-12px;margin-bottom:22px">Кратки отговори за участието в турнирите.</p>
+<p style="color:#999;margin-top:-12px;margin-bottom:22px">Answers about the current tournament and team registration.</p>
 <div class="cards">
-<div class="card"><h3>Как да се запиша?</h3><p>Влез или създай профил, добави своя Standoff 2 Game ID и натисни „ЗАПИШИ СЕ ЗА ТУРНИРА“.</p></div>
-<div class="card"><h3>Мога ли да се откажа?</h3><p>Да. От менюто на профила отвори „МОИТЕ ТУРНИРИ“ и избери „ОТКАЖИ УЧАСТИЕ“, преди да бъде създадена схемата.</p></div>
-<div class="card"><h3>Къде са моите мачове?</h3><p>Отвори „МОИТЕ ДВУБОИ“ или менюто на профила си, за да следиш противника, резултата и статуса.</p></div>
-<div class="card"><h3>Какво означава BO1?</h3><p>Двубоят се решава в една игра. Победителят продължава към следващия кръг.</p></div>
+<div class="card"><h3>How do I register?</h3><p>Create an account, add your Standoff 2 Game ID, then create a team and invite your teammate from your profile.</p></div>
+<div class="card"><h3>How do I manage my team?</h3><p>Open your player profile to view your team and invitation status.</p></div>
+<div class="card"><h3>Where can I find my matches?</h3><p>Open MY MATCHES. Your 2V2 match schedule will appear after the bracket is generated.</p></div>
+<div class="card"><h3>What does BO1 mean?</h3><p>Each match is decided in one game. The winner advances to the next round.</p></div>
 </div>
 </section>
 
@@ -114,26 +114,6 @@ section{padding:40px 5%}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script>
-const tournamentSupabase = window.supabase.createClient(
-  "https://fyxlwcoochsuzhqostpe.supabase.co",
-  "sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP"
-);
-
-async function loadParticipantCount() {
-  const countElement = document.getElementById("participantCount");
-  const { data, error } = await tournamentSupabase.rpc("sexsi_get_registration_count");
-  if (error) {
-    countElement.textContent = "Временно недостъпно";
-    console.error("Registration count error:", error.message);
-    return;
-  }
-  const count = Number(data);
-  countElement.textContent = Number.isInteger(count) && count >= 0 ? count : "Временно недостъпно";
-}
-
-loadParticipantCount();
-</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -176,7 +156,7 @@ loadParticipantCount();
 
 <script src="chat-notifications.js?v=1"></script>
 <script src="analytics.js?v=1"></script>
-<script src="bilingual.js?v=11"></script>
+<script src="bilingual.js?v=12"></script>
 <script src="site-nav.js?v=6"></script>
 </body>
 </html>
