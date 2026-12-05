@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<title>SEXSI 2V2 CUP #001 | Турнирна схема</title>
+<meta name="description" content="Официална страница за турнирната схема на SEXSI 2V2 CUP #001. Статус на регистрацията и предстоящи двубои.">
+<link rel="canonical" href="https://sexsi-tournament.github.io/sexsi-tournaments/2v2-bracket.html">
+<style>
+*{box-sizing:border-box}
+:root{--red:#f02b35;--muted:#92929a;--line:#29292f;--panel:#111115;--green:#48d98a}
+body{margin:0;background:#080809;color:#f7f7f8;font-family:Arial,sans-serif;line-height:1.55}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% -15%,rgba(240,43,53,.16),transparent 48%);z-index:-1}
+header{min-height:76px;padding:16px clamp(18px,5vw,72px);display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);background:rgba(8,8,9,.9)}
+.logo{font-size:27px;font-weight:1000;font-style:italic;letter-spacing:2px;color:#fff;text-decoration:none}.logo span{color:var(--red)}
+nav{display:flex;gap:clamp(10px,2vw,24px);flex-wrap:wrap}nav a{font-size:10px;font-weight:900;letter-spacing:1px;color:#aaa;text-decoration:none}nav a:hover,nav a.active{color:#fff}
+main{max-width:1120px;margin:auto;padding:clamp(28px,5vw,64px) clamp(16px,4vw,48px) 70px}
+.kicker{font-size:10px;letter-spacing:4px;font-weight:900;color:#ff646b}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+h1{font-size:clamp(34px,6vw,66px);line-height:1;margin:12px 0 10px;letter-spacing:-2px}
+.subtitle{color:var(--muted);font-size:14px;max-width:650px;margin:0}
+.tag{border:1px solid #583036;color:#ff777d;background:#1b1012;padding:8px 12px;border-radius:4px;font-size:10px;font-weight:900;letter-spacing:1px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:30px 0}
+.stat{background:linear-gradient(145deg,#17171c,#101013);border:1px solid var(--line);padding:16px 18px;border-radius:8px;min-width:0}
+.stat strong{display:block;font-size:25px;line-height:1.2;overflow-wrap:anywhere}.stat span{display:block;margin-top:6px;color:#888;font-size:9px;font-weight:900;letter-spacing:1.2px}
+.panel{background:linear-gradient(145deg,#151519,#0e0e11);border:1px solid #303037;border-radius:9px;padding:clamp(18px,3vw,28px);margin-top:18px}
+.panel h2{font-size:15px;letter-spacing:1.5px;margin:0 0 12px}
+#registrationStatus{padding:13px 15px;border:1px solid #333;border-left:3px solid var(--red);background:#121215;color:#aaa;font-size:12px;border-radius:5px}
+#registrationStatus.open{border-left-color:var(--green);color:#9ce8bd}
+#registrationStatus.closed{border-left-color:#888}
+.progress{height:8px;background:#28282e;border-radius:20px;overflow:hidden;margin:12px 0 8px}.progress span{display:block;height:100%;width:0;background:var(--red);transition:width .25s}
+.note{color:#999;font-size:12px;margin:8px 0 0}
+.bracket-empty{padding:32px 18px;text-align:center;border:1px dashed #444;border-radius:8px;color:#aaa;font-size:13px;margin-top:18px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.action{display:inline-flex;padding:11px 15px;border:1px solid #393940;border-radius:5px;color:#eee;text-decoration:none;font-size:10px;font-weight:900;letter-spacing:1px}.action.primary{background:#b91f29;border-color:#e23a43}
+footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#666;font-size:10px;letter-spacing:1px}
+@media(max-width:700px){header{align-items:flex-start;flex-direction:column}nav{gap:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:13px}.stat strong{font-size:22px}}
+</style>
+<link rel="stylesheet" href="elite.css?v=20261119-red6">
+</head>
+<body>
+<header>
+<a class="logo" href="index.html">SEXSI<span>.</span></a>
+<nav aria-label="Основна навигация">
+<a href="index.html">НАЧАЛО</a><a href="tournaments.html">ТУРНИРИ</a><a href="matches.html">МОИТЕ ДВУБОИ</a><a class="active" href="2v2-bracket.html">2V2 СХЕМА</a><a href="archive.html">АРХИВ</a><a href="ranking.html">КЛАСАЦИЯ</a>
+</nav>
+</header>
+<main>
+<div class="head">
+<div><div class="kicker">SEXSI TOURNAMENTS · OFFICIAL TEAM BRACKET</div><h1>SEXSI 2V2 CUP #001</h1><p class="subtitle">Официална турнирна страница за отборния турнир по STANDOFF 2. Схемата ще се появи тук след нейното генериране от администратора.</p></div>
+<div class="tag">STANDOFF 2 · 2V2 · BO1</div>
+</div>
+<section class="stats" aria-label="Статистика на турнира">
+<div class="stat"><strong id="teamsCount">—</strong><span>ЗАПИСАНИ ОТБОРИ</span></div>
+<div class="stat"><strong id="slotsCount">16</strong><span>ОБЩО МЕСТА</span></div>
+<div class="stat"><strong>15</strong><span>ДВУБОИ В СХЕМАТА</span></div>
+<div class="stat"><strong>3,000</strong><span>НАГРАДЕН ФОНД · GOLD</span></div>
+</section>
+<section class="panel">
+<h2>СТАТУС НА РЕГИСТРАЦИЯТА</h2>
+<div id="registrationStatus">Проверка на статуса...</div>
+<div class="progress"><span id="teamProgress"></span></div>
+<p class="note" id="teamProgressText">Зареждане на броя отбори...</p>
+<div class="actions"><a class="action primary" href="profile.html">РЕГИСТРИРАЙ ОТБОР</a><a class="action" href="tournaments.html">КЪМ ТУРНИРИТЕ</a></div>
+</section>
+<section class="panel">
+<h2>ОФИЦИАЛНА ТУРНИРНА СХЕМА</h2>
+<div class="bracket-empty" id="bracketMessage">Схемата все още не е генерирана. След приключване на регистрацията и административното генериране, тук ще се покажат всички 15 двубоя: осминафинали, четвъртфинали, полуфинали и финал. Следващият кръг ще се отключва едва след приключване на предходния.</div>
+<p class="note">Историческата схема на SEXSI 1V1 CUP #001 остава отделно достъпна от архива.</p>
+<div class="actions"><a class="action" href="bracket.html">СТАРА 1V1 СХЕМА</a><a class="action" href="archive.html">АРХИВ НА ТУРНИРИТЕ</a></div>
+</section>
+</main>
+<footer>SEXSI TOURNAMENTS © 2026 · STANDOFF 2 COMMUNITY</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async function(){
+ const status=document.getElementById("registrationStatus");
+ const countEl=document.getElementById("teamsCount");
+ const progress=document.getElementById("teamProgress");
+ const progressText=document.getElementById("teamProgressText");
+ try{
+  const db=window.supabase.createClient("https://fyxlwcoochsuzhqostpe.supabase.co","sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP");
+  const {data,error}=await db.rpc("sexsi_2v2_get_public_status");
+  if(error) throw error;
+  const count=Number(data?.teams_count)||0;
+  const max=Number(data?.max_teams)||16;
+  const open=data?.registration_open===true && count<max;
+  countEl.textContent=count;
+  document.getElementById("slotsCount").textContent=max;
+  progress.style.width=Math.min(100,count/max*100)+"%";
+  progressText.textContent=count+" от "+max+" отбора са регистрирани · "+Math.max(0,max-count)+" свободни места";
+  status.className=open?"open":(count>=max?"":"closed");
+  status.textContent=open?"● РЕГИСТРАЦИЯТА Е ОТВОРЕНА":(count>=max?"● ВСИЧКИ МЕСТА СА ЗАПЪЛНЕНИ":"● РЕГИСТРАЦИЯТА Е ЗАТВОРЕНА");
+ }catch(error){
+  status.className="closed";
+  status.textContent="СТАТУСЪТ НЕ МОЖА ДА БЪДЕ ЗАРЕДЕН. ОПИТАЙ ДА ОБНОВИШ СТРАНИЦАТА.";
+  progressText.textContent="В момента не може да се провери броят на отборите.";
+  console.error("2V2 bracket status error:",error);
+ }
+})();
+</script>
+</body>
+</html>
