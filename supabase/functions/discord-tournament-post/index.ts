@@ -34,7 +34,7 @@ Deno.serve(async(req:Request)=>{
  const list=await fetch("https://discord.com/api/v10/channels/"+CHANNEL_ID+"/messages?limit=50",{headers:{Authorization:"Bot "+BOT}});
  if(!list.ok)return Response.json({error:"Could not inspect Discord channel",status:list.status},{status:502,headers:cors});
  const messages=await list.json();
- const old=messages.find((m:any)=>m.author?.bot&&m.embeds?.some((e:any)=>["🏆 SEXSI 1V1 CUP #001","🏆 SEXSI 2V2 CUP #001"].includes(String(e.title??""))));
+ const old=messages.find((m:any)=>m.author?.bot&&m.embeds?.some((e:any)=>["🏆 SEXSI 2V2 CUP #001"].includes(String(e.title??""))));
  const url="https://discord.com/api/v10/channels/"+CHANNEL_ID+"/messages"+(old?"/"+old.id:"");
  const response=await fetch(url,{method:old?"PATCH":"POST",headers:{Authorization:"Bot "+BOT,"Content-Type":"application/json"},body:JSON.stringify(payload)});
  const body=await response.json().catch(()=>({}));
