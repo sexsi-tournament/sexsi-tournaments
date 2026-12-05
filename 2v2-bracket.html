@@ -90,7 +90,7 @@ footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#66
   progress.style.width=Math.min(100,count/max*100)+"%";
   progressText.textContent=count+" of "+max+" teams registered · "+Math.max(0,max-count)+" slots available";
   status.className=open?"open":(count>=max?"":"closed");
-  status.textContent=open?"● REGISTRATION IS OPEN":(count>=max?"● ALL SLOTS ARE FULL":"● REGISTRATION IS CLOSED");
+  status.textContent=open?"● REGISTRATION IS OPEN":(count>=max?"● ALL SLOTS ARE FULL":"● PAUSED FOR THE HOLIDAYS · RETURNS JANUARY 2027");
  }catch(error){
   status.className="closed";
   status.textContent="STATUS COULD NOT BE LOADED. PLEASE REFRESH THE PAGE.";
