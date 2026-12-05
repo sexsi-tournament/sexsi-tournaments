@@ -643,6 +643,7 @@ footer{
   <a class="menu-item" href="index.html" style="display:block;text-decoration:none">НАЧАЛНА СТРАНИЦА</a>
   <button class="menu-item active" data-view="dashboard">ОБЩ ПРЕГЛЕД</button>
   <button class="menu-item" data-view="registrations">РЕГИСТРАЦИИ</button>
+  <button class="menu-item" data-view="2v2-teams">SEXSI 2V2 · ОТБОРИ</button>
   <button class="menu-item" data-view="emails">ИМЕЙЛИ КЪМ ИГРАЧИ</button>
   <button class="menu-item" data-view="discord">DISCORD АКАУНТИ</button>
   <a class="menu-item" href="recruitment-admin.html" style="display:block;text-decoration:none">КАНДИДАТУРИ</a>
@@ -715,6 +716,7 @@ footer{
         <span>Преглед на записаните участници в турнирите.</span>
       </button>
 
+      <button class="dashboard-action" data-open-view="2v2-teams"><strong>SEXSI 2V2 · ОТБОРИ</strong><span>Преглед на отборите, двамата играчи, Discord свързването и статуса на регистрацията.</span></button>
       <button class="dashboard-action" data-open-view="emails">
         <strong>ИМЕЙЛИ КЪМ ИГРАЧИ</strong>
         <span>Състави съобщение и го изпрати директно до всички участници в SEXSI 1V1 CUP #001.</span>
@@ -778,6 +780,37 @@ footer{
       </div>
       <p class="message" id="moderatorReportsMessage" aria-live="polite">Натисни „Обнови“, за да заредиш сигналите.</p>
       <div id="moderatorReportsList"></div>
+    </div>
+  </section>
+
+  <section class="admin-view" id="2v2-teamsPanel">
+    <button class="secondary-button back-dashboard">← НАЗАД</button>
+    <div class="section-title">SEXSI 2V2 CUP #001 · ОТБОРИ</div>
+    <p class="section-description">Административен преглед на отборите и регистрацията. Данните се зареждат директно от базата.</p>
+    <div class="analytics-stats">
+      <div class="analytics-stat"><small>ОТБОРИ</small><strong id="admin2v2TeamCount">—</strong></div>
+      <div class="analytics-stat"><small>ПОТВЪРДЕНИ ИГРАЧИ</small><strong id="admin2v2PlayerCount">—</strong></div>
+      <div class="analytics-stat"><small>СВОБОДНИ МЕСТА</small><strong id="admin2v2PlacesLeft">—</strong></div>
+      <div class="analytics-stat active"><small>РЕГИСТРАЦИЯ</small><strong id="admin2v2RegistrationStatus">—</strong></div>
+    </div>
+    <div class="panel">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <h3>УПРАВЛЕНИЕ НА РЕГИСТРАЦИЯТА</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="secondary-button" id="admin2v2Refresh" type="button">ОБНОВИ</button>
+          <button class="primary-button" id="admin2v2ToggleRegistration" type="button">—</button>
+        </div>
+      </div>
+      <p class="message" id="admin2v2Message" aria-live="polite">Зареждане...</p>
+    </div>
+    <div class="panel">
+      <h3>РЕГИСТРИРАНИ ОТБОРИ</h3>
+      <div class="table-wrap">
+        <table style="min-width:760px">
+          <thead><tr><th>ОТБОР</th><th>КАПИТАН</th><th>ИГРАЧ 2</th><th>СТАТУС</th><th>СЪЗДАДЕН</th></tr></thead>
+          <tbody id="admin2v2TeamsList"><tr><td colspan="5" class="player-empty">Зареждане...</td></tr></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -1175,6 +1208,7 @@ let adminAccess = null;
 const ADMIN_VIEW_PERMISSIONS = {
   "moderator-reports": "manage_matches",
   registrations: "manage_registrations",
+  "2v2-teams": "manage_registrations",
   emails: "send_emails",
   discord: "view_discord",
   players: "manage_players",
@@ -1207,6 +1241,70 @@ function applyAdminPermissions(access){
   const authUsersCard = document.getElementById("overviewAuthUsers")?.closest(".overview-card");
   if(authUsersCard) authUsersCard.hidden = !isOwner;
 }
+
+async function load2v2AdminTeams(){
+  const message=document.getElementById("admin2v2Message");
+  const list=document.getElementById("admin2v2TeamsList");
+  const refresh=document.getElementById("admin2v2Refresh");
+  const toggle=document.getElementById("admin2v2ToggleRegistration");
+  if(!message||!list||!toggle)return;
+  message.textContent="Зареждане на отборите...";
+  if(refresh)refresh.disabled=true;
+  const {data,error}=await db.rpc("sexsi_admin_list_2v2_teams");
+  if(refresh)refresh.disabled=false;
+  if(error){
+    message.textContent="Грешка при зареждане: "+error.message;
+    list.replaceChildren();
+    const row=document.createElement("tr");
+    const cell=document.createElement("td");
+    cell.colSpan=5;cell.className="player-empty";cell.textContent="Данните не са достъпни.";
+    row.appendChild(cell);list.appendChild(row);
+    return;
+  }
+  const teams=Array.isArray(data?.teams)?data.teams:[];
+  const players=teams.reduce((sum,team)=>sum+(Array.isArray(team.members)?team.members.filter(m=>m.member_status==="accepted").length:0),0);
+  document.getElementById("admin2v2TeamCount").textContent=teams.length+" / "+(data.max_teams||16);
+  document.getElementById("admin2v2PlayerCount").textContent=players;
+  document.getElementById("admin2v2PlacesLeft").textContent=Math.max(0,(data.max_teams||16)-teams.length);
+  document.getElementById("admin2v2RegistrationStatus").textContent=data.registration_open?"OPEN":"CLOSED";
+  toggle.textContent=data.registration_open?"ЗАТВОРИ РЕГИСТРАЦИЯТА":"ОТВОРИ РЕГИСТРАЦИЯТА";
+  toggle.dataset.open=data.registration_open?"true":"false";
+  toggle.disabled=false;
+  message.textContent="Награден фонд: "+(data.prize_pool||"3000 GOLD")+" · "+teams.length+" активни отбора.";
+  list.replaceChildren();
+  if(!teams.length){
+    const row=document.createElement("tr"),cell=document.createElement("td");
+    cell.colSpan=5;cell.className="player-empty";cell.textContent="Все още няма регистрирани отбори.";
+    row.appendChild(cell);list.appendChild(row);return;
+  }
+  teams.forEach(team=>{
+    const row=document.createElement("tr");
+    const members=Array.isArray(team.members)?team.members:[];
+    const captain=members.find(m=>m.member_role==="captain")||members[0];
+    const partner=members.find(m=>m.member_role!=="captain"&&m.member_status==="accepted");
+    const formatPlayer=m=>m?((m.username||"Unknown")+" · ID "+(m.player_id||"N/A")+" · Discord "+(m.discord_linked?"LINKED":"NOT LINKED")):"Чака съотборник";
+    [team.team_name||"Unnamed team",formatPlayer(captain),formatPlayer(partner),team.status==="ready"?"READY":"PENDING",team.created_at?new Date(team.created_at).toLocaleString():"—"].forEach(value=>{
+      const cell=document.createElement("td");cell.textContent=value;row.appendChild(cell);
+    });
+    list.appendChild(row);
+  });
+}
+
+const admin2v2Refresh=document.getElementById("admin2v2Refresh");
+if(admin2v2Refresh)admin2v2Refresh.addEventListener("click",load2v2AdminTeams);
+const admin2v2Toggle=document.getElementById("admin2v2ToggleRegistration");
+if(admin2v2Toggle)admin2v2Toggle.addEventListener("click",async()=>{
+  const message=document.getElementById("admin2v2Message");
+  const currentlyOpen=admin2v2Toggle.dataset.open==="true";
+  admin2v2Toggle.disabled=true;
+  message.textContent="Запазване на настройката...";
+  const {error}=await db.rpc("sexsi_admin_set_2v2_registration",{p_open:!currentlyOpen});
+  if(error){
+    message.textContent="Неуспешна промяна: "+error.message;
+    admin2v2Toggle.disabled=false;return;
+  }
+  await load2v2AdminTeams();
+});
 
 function createCell(row,value){
   const cell=document.createElement("td");
@@ -1299,6 +1397,9 @@ function showAdminView(viewName){
   closeAdminMenu();
   window.scrollTo({top:0,behavior:"smooth"});
 
+  if(viewName==="2v2-teams"){
+    load2v2AdminTeams();
+  }
   if(viewName==="moderator-reports"){
     loadModeratorReports();
   }
