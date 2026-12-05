@@ -43,7 +43,7 @@
     ["index.html","HOME"],
     ["tournaments.html","TOURNAMENTS"],
     ["community.html","COMMUNITY"],
-    ["tournament-001.html","ACTIVE TOURNAMENT"],
+    ["tournaments.html","ACTIVE TOURNAMENTS"],
     ["matches.html","MY MATCHES"],
     ["bracket.html","TOURNAMENT BRACKET"],
     ["messages.html","DIRECT MESSAGES"],
