@@ -642,7 +642,7 @@ footer{
   </div>
   <a class="menu-item" href="index.html" style="display:block;text-decoration:none">НАЧАЛНА СТРАНИЦА</a>
   <button class="menu-item active" data-view="dashboard">ОБЩ ПРЕГЛЕД</button>
-  <button class="menu-item" data-view="registrations">РЕГИСТРАЦИИ</button>
+
   <button class="menu-item" data-view="2v2-teams">SEXSI 2V2 · ОТБОРИ</button>
 
   <button class="menu-item" data-view="discord">DISCORD АКАУНТИ</button>
@@ -673,12 +673,7 @@ footer{
     <div class="section-title">ОБЩ ПРЕГЛЕД</div>
 
     <div class="overview-grid">
-      <div class="overview-card highlight">
-        <small>ОБЩО РЕГИСТРАЦИИ</small>
-        <strong id="overviewRegistrations">—</strong>
-      </div>
-
-      <div class="overview-card">
+<div class="overview-card">
         <small>ОБЩО ИГРАЧИ</small>
         <strong id="overviewPlayers">—</strong>
       </div>
@@ -705,10 +700,7 @@ footer{
     <div class="section-title">БЪРЗ ДОСТЪП</div>
 
     <div class="dashboard-grid">
-      <button class="dashboard-action" data-open-view="registrations">
-        <strong>РЕГИСТРАЦИИ</strong>
-        <span>Преглед на записаните участници в турнирите.</span>
-      </button>
+
 
       <button class="dashboard-action" data-open-view="2v2-teams"><strong>SEXSI 2V2 · ОТБОРИ</strong><span>Преглед на отборите, двамата играчи, Discord свързването и статуса на регистрацията.</span></button>
 
@@ -800,30 +792,6 @@ footer{
     </div>
   </section>
 
-  <section class="admin-view" id="registrationsPanel">
-    <button class="secondary-button back-dashboard">← НАЗАД</button>
-
-    <div class="section-title">РЕГИСТРАЦИИ</div>
-    <p class="section-description">Всички записани участници в турнирите.</p>
-    <div class="panel">
-      <p class="message" id="registrationMessage">Зареждане...</p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ИМЕ</th>
-              <th>ИМЕЙЛ</th>
-              <th>GAME ID</th>
-              <th>ТУРНИР</th>
-              <th>ДАТА</th>
-            </tr>
-          </thead>
-          <tbody id="registrationsList"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
   <section class="admin-view" id="discordPanel">
     <button class="secondary-button back-dashboard">← НАЗАД</button>
     <div class="section-title">DISCORD АКАУНТИ</div>
@@ -1116,7 +1084,6 @@ let adminAccess = null;
 
 const ADMIN_VIEW_PERMISSIONS = {
   "moderator-reports": "manage_matches",
-  registrations: "manage_registrations",
   "2v2-teams": "manage_registrations",
   emails: "send_emails",
   discord: "view_discord",
@@ -1611,46 +1578,6 @@ document.getElementById("publishDiscordStatsButton")
     }
   });
 
-/* REGISTRATIONS */
-
-async function loadRegistrations(){
-  const message=document.getElementById("registrationMessage");
-  const list=document.getElementById("registrationsList");
-  message.textContent="Зареждане...";
-  list.innerHTML="";
-
-  const {data,error}=await db.rpc("sexsi_admin_registrations");
-
-  if(error){
-    message.textContent="Грешка: "+error.message;
-    document.getElementById("overviewRegistrations").textContent="!";
-    return;
-  }
-
-  if(!data||data.length===0){
-    message.textContent="Няма регистрации.";
-    document.getElementById("overviewRegistrations").textContent="0";
-    return;
-  }
-  message.textContent="Общо регистрации: "+data.length;
-  document.getElementById("overviewRegistrations").textContent=formatNumber(data.length);
-
-  data.forEach(player=>{
-    const row=document.createElement("tr");
-    createCell(row,player.player_name||"PLAYER");
-    createCell(row,player.player_email||"");
-    createCell(row,player.player_id||"");
-    createCell(row,player.tournament_id||"");
-    createCell(row,player.registered_at
-      ?new Date(player.registered_at).toLocaleString("bg-BG")
-      :"");
-
-    list.appendChild(row);
-  });
-}
-
-
-
 /* ALL PLAYERS */
 
 async function loadPlayers(){
@@ -2067,7 +1994,6 @@ function drawVisitsChart(daily){
 /* BRACKET AND MATCHES */
 
 async function loadAdminData(){
-  await loadRegistrations();
   await loadPlayers();
   if(adminAccess?.role==="owner") await loadTotalAuthUsers();
   await loadDiscordStats();
