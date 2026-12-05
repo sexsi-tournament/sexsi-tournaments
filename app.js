@@ -622,6 +622,7 @@ if (sexsi2v2CreateForm) {
         full: "All 16 team places are taken.",
         invalid_team_name: "Team name must contain 3–24 characters.",
         game_id_missing: "Add your Standoff 2 Game ID to your profile first.",
+        discord_not_linked: "DISCORD NOT LINKED. Connect your Discord account in your SEXSI profile before creating a team.",
         already_in_team: "You are already in a team for this tournament.",
         team_name_or_membership_conflict: "This team name is already in use."
       };
@@ -669,6 +670,7 @@ if (sexsi2v2JoinForm) {
         not_logged_in: "Your session has expired. Sign in again.",
         registration_closed: "Registration is closed.",
         game_id_missing: "Add your Standoff 2 Game ID to your profile first.",
+        discord_not_linked: "DISCORD NOT LINKED. Connect your Discord account in your SEXSI profile before joining a team.",
         already_in_team: "You are already in a team for this tournament.",
         invalid_code: "This team code is invalid or no longer active.",
         cannot_join_own_team: "You cannot join your own team.",
