@@ -169,7 +169,7 @@ async function loadMyRewardPayouts(userId){
     card.style.cssText="padding:14px;margin-top:10px;background:#151515;border:1px solid #383033;border-radius:7px";
 
     const title=document.createElement("strong");
-    title.textContent="SEXSI 1V1 CUP #001";
+    title.textContent="TOURNAMENT REWARD";
     const amount=document.createElement("p");
     amount.textContent=Number(item.reward_amount).toLocaleString("bg-BG")+" "+item.reward_currency;
 
@@ -208,7 +208,7 @@ async function loadMyRewardPayouts(userId){
       button.type="button";
       button.textContent="ПОТВЪРДИ ПОЛУЧАВАНЕТО";
       button.addEventListener("click",async()=>{
-        if(!confirm("Потвърждаваш ли, че получи 5000 Gold?"))return;
+        if(!confirm("Потвърждаваш ли, че получи "+Number(item.reward_amount).toLocaleString("bg-BG")+" "+item.reward_currency+"?"))return;
         button.disabled=true;
         button.textContent="ПОТВЪРЖДАВАНЕ...";
         const {error:confirmError}=await db.rpc("sexsi_confirm_reward",{
