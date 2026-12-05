@@ -1,118 +1,43 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const DISCORD_BOT_TOKEN = Deno.env.get("DISCORD_BOT_TOKEN")!;
-const CHANNEL_ID = "1572861675223257188";
-const SITE_URL = "https://sexsi-tournament.github.io/sexsi-tournaments/";
-const BRACKET_URL = "https://sexsi-tournament.github.io/sexsi-tournaments/bracket.html";
-
-function bgDate(value: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Sofia",
-    day: "2-digit", month: "long", year: "numeric",
-    hour: "2-digit", minute: "2-digit", hour12: false
-  }).format(new Date(value));
-}
-
-const translationCache = new Map<string, string>();
-async function translateBgEn(value: string): Promise<string> {
-  const original = String(value ?? "");
-  if (translationCache.has(original)) return translationCache.get(original)!;
-  if (!original.trim() || new TextEncoder().encode(original).length > 480 || original.includes("https://") || original.includes("http://")) return original;
-  try {
-    const params = new URLSearchParams({ q: original, langpair: "bg|en", mt: "1" });
-    const response = await fetch("https://api.mymemory.translated.net/get?" + params.toString(), { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(6500) });
-    if (!response.ok) return original;
-    const data = await response.json();
-    const translated = String(data?.responseData?.translatedText ?? "").trim();
-    if (Number(data?.responseStatus) !== 200 || !translated || translated.toUpperCase().includes("MYMEMORY WARNING")) return original;
-    if (translationCache.size > 300) translationCache.clear();
-    translationCache.set(original, translated);
-    return translated;
-  } catch (error) { console.warn("MyMemory translation unavailable:", error); return original; }
-}
-async function addEnglishTranslation(payload: any) {
-  for (const embed of payload.embeds ?? []) {
-    if (embed.title) { const original = embed.title; const plain = original.replace("🏆 ", ""); const en = await translateBgEn(plain); if (en !== plain) embed.title = original + " | " + en; }
-    if (embed.description) { const original = embed.description; const en = await translateBgEn(original); if (en !== original) embed.description = original + "\n\n━━━━━━━━━━━━━━━━\n🇬🇧 " + en; }
-    for (const field of embed.fields ?? []) { if (field.name) { const original = field.name; const en = await translateBgEn(original); if (en !== original) field.name = original + " / " + en; } if (field.value && !/[0-9]/.test(String(field.value)) && !String(field.value).includes("http")) { const originalValue = String(field.value); const valueEn = await translateBgEn(originalValue); if (valueEn !== originalValue) field.value = originalValue + "\n🇬🇧 " + valueEn; } }
-    if (embed.footer?.text) { const original = embed.footer.text; const en = await translateBgEn(original); if (en !== original) embed.footer.text = original + " | " + en; }
-  }
-  for (const row of payload.components ?? []) for (const component of row.components ?? []) if (component.label) { const original = component.label; const en = await translateBgEn(original); if (en !== original) component.label = original + " / " + en; }
-  return payload;
-}
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://sexsi-tournament.github.io",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json"
-};
-
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
-
-  const authHeader = req.headers.get("Authorization") || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-  if (!token) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
-
-  const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: authData, error: authError } = await authClient.auth.getUser(token);
-  const { data: permitted, error: permissionError } = await authClient.rpc("sexsi_has_admin_permission", { p_permission: "publish_discord" });
-  if (authError || !authData.user || permissionError || permitted !== true) {
-    return Response.json({ error: "Forbidden" }, { status: 403, headers: corsHeaders });
-  }
-
-  const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const { data: tournament, error } = await db.from("tournaments")
-    .select("id,name,description,game_mode,max_players,prize,entry_type,entry_fee,status,start_at,registration_deadline")
-    .eq("id", "7c6f2c43-b25d-4a44-a991-4495126e78b1").single();
-  if (error || !tournament) return Response.json({ error: "Tournament data unavailable" }, { status: 500, headers: corsHeaders });
-
-  const { count, error: countError } = await db.from("tournament_registrations")
-    .select("id", { count: "exact", head: true }).eq("tournament_id", "SEXSI-1V1-001");
-  if (countError) return Response.json({ error: "Registration count unavailable" }, { status: 500, headers: corsHeaders });
-
-  const status = tournament.status === "open" ? "OPEN" :
-    tournament.status === "closed" ? "CLOSED" :
-    tournament.status === "completed" ? "COMPLETED" : String(tournament.status).toUpperCase();
-
-  const payload = {
-    embeds: [{
-      title: "🏆 " + tournament.name,
-      description: "Official **Standoff 2** tournament hosted by SEXSI.",
-      color: 15548997,
-      fields: [
-        { name: "🎮 FORMAT", value: "1v1 · BO1", inline: true },
-        { name: "📊 STATUS", value: status, inline: true },
-        { name: "👥 PLAYERS", value: String(count ?? 0) + "/" + String(tournament.max_players), inline: true },
-        { name: "📝 REGISTRATION DEADLINE", value: bgDate(tournament.registration_deadline), inline: false },
-        { name: "🚀 TOURNAMENT START", value: bgDate(tournament.start_at), inline: false },
-        { name: "🏅 PRIZE", value: tournament.prize || "Special prize", inline: false }
-      ],
-      footer: { text: "SEXSI TOURNAMENTS · Official tournament information" }
-    }],
-    components: [{
-      type: 1,
-      components: [
-        { type: 2, style: 1, label: "SIGN UP", custom_id: "sexsi_signup:" + tournament.id },
-        { type: 2, style: 5, label: "OPEN WEBSITE", url: SITE_URL },
-        { type: 2, style: 5, label: "BRACKET", url: BRACKET_URL }
-      ]
-    }]
-  };
-
-  // English-only Discord announcement.
-  const response = await fetch("https://discord.com/api/v10/channels/" + CHANNEL_ID + "/messages", {
-    method: "POST",
-    headers: { "Authorization": "Bot " + DISCORD_BOT_TOKEN, "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) return Response.json({ error: "Discord API error", details: body }, { status: 502, headers: corsHeaders });
-  return Response.json({ success: true, message_id: body.id, channel_id: CHANNEL_ID, participants: count ?? 0 }, { headers: corsHeaders });
+const URL=Deno.env.get("SUPABASE_URL")!;
+const ANON=Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const BOT=Deno.env.get("DISCORD_BOT_TOKEN")!;
+const CHANNEL_ID="1572861675223257188";
+const SITE="https://sexsi-tournament.github.io/sexsi-tournaments/";
+Deno.serve(async(req:Request)=>{
+ const cors={"Access-Control-Allow-Origin":"https://sexsi-tournament.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ if(req.method!=="POST")return Response.json({error:"Method not allowed"},{status:405,headers:cors});
+ const auth=req.headers.get("Authorization")||"",token=auth.startsWith("Bearer ")?auth.slice(7):"";
+ if(!token)return Response.json({error:"Unauthorized"},{status:401,headers:cors});
+ const userClient=createClient(URL,ANON,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
+ const [{data:user,error:userError}, {data:allowed,error:permissionError}]=await Promise.all([userClient.auth.getUser(token),userClient.rpc("sexsi_has_admin_permission",{p_permission:"publish_discord"})]);
+ if(userError||!user||permissionError||allowed!==true)return Response.json({error:"Forbidden"},{status:403,headers:cors});
+ const db=createClient(URL,SERVICE);
+ const {data:s,error}=await db.from("sexsi_tournament_team_settings").select("tournament_code,registration_open,max_teams,prize_pool").eq("tournament_code","SEXSI-2V2-001").single();
+ if(error||!s)return Response.json({error:"2V2 settings unavailable"},{status:500,headers:cors});
+ const [{count:teams,error:te},{count:players,error:pe}]=await Promise.all([
+ db.from("teams").select("id",{count:"exact",head:true}).eq("tournament_code",s.tournament_code).in("status",["pending_invite","ready"]),
+ db.from("team_members").select("player_id",{count:"exact",head:true}).eq("tournament_code",s.tournament_code).eq("member_status","accepted")]);
+ if(te||pe)return Response.json({error:"Could not count teams"},{status:500,headers:cors});
+ const count=teams??0,max=Number(s.max_teams||16),open=Boolean(s.registration_open)&&count<max;
+ const payload={embeds:[{title:"🏆 SEXSI 2V2 CUP #001",description:"Official Standoff 2 team tournament hosted by SEXSI TOURNAMENTS.",color:open?15548997:5793266,fields:[
+ {name:"🎮 FORMAT",value:"2V2 · BO1",inline:true},{name:"📊 REGISTRATION",value:open?"OPEN":"CLOSED",inline:true},
+ {name:"👥 TEAMS",value:count+"/"+max,inline:true},{name:"🧑‍🤝‍🧑 PLAYERS",value:(players??0)+"/"+(max*2),inline:true},
+ {name:"💰 PRIZE POOL",value:s.prize_pool||"3000 GOLD",inline:true},{name:"🎟️ ENTRY",value:"FREE",inline:true}
+ ],footer:{text:"SEXSI TOURNAMENTS · Official team tournament information"}}],components:[{type:1,components:[
+ {type:2,style:5,label:"CREATE / JOIN TEAM",url:SITE+"profile.html#sexsi2v2Card"},
+ {type:2,style:5,label:"OPEN WEBSITE",url:SITE}
+ ]}]};
+ const list=await fetch("https://discord.com/api/v10/channels/"+CHANNEL_ID+"/messages?limit=50",{headers:{Authorization:"Bot "+BOT}});
+ if(!list.ok)return Response.json({error:"Could not inspect Discord channel",status:list.status},{status:502,headers:cors});
+ const messages=await list.json();
+ const old=messages.find((m:any)=>m.author?.bot&&m.embeds?.some((e:any)=>["🏆 SEXSI 1V1 CUP #001","🏆 SEXSI 2V2 CUP #001"].includes(String(e.title??""))));
+ const url="https://discord.com/api/v10/channels/"+CHANNEL_ID+"/messages"+(old?"/"+old.id:"");
+ const response=await fetch(url,{method:old?"PATCH":"POST",headers:{Authorization:"Bot "+BOT,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const body=await response.json().catch(()=>({}));
+ if(!response.ok)return Response.json({error:"Discord API error",status:response.status,details:body},{status:502,headers:cors});
+ return Response.json({success:true,action:old?"updated":"created",message_id:body.id,teams:count,max_teams:max},{headers:cors});
 });
