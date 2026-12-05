@@ -72,7 +72,10 @@ Deno.serve(async (req: Request) => {
     return Response.json({ skipped: true, reason: "Match is not fully scheduled" });
   }
 
-  const { data: tournament } = await db.from("tournaments").select("name").eq("id", m.tournament_id).maybeSingle();
+  const { data: tournament } = await db.from("tournaments").select("name,status").eq("id", m.tournament_id).maybeSingle();
+  if (["completed","finished","cancelled","archived"].includes(String(tournament?.status ?? "").toLowerCase())) {
+    return Response.json({ skipped: true, reason: "Tournament is archived" });
+  }
   const p1 = clean((m as any).profiles1?.username);
   const p2 = clean((m as any).profiles2?.username);
   const when = dateTime(m.scheduled_at);
