@@ -2280,11 +2280,11 @@ async function loadAdminNews(){
     card.style.cssText="padding:15px;border:1px solid #303030;border-radius:9px;background:#101010";
     const title=document.createElement("h3");title.textContent=item.title;
     const meta=document.createElement("p");meta.style.cssText="color:#aaa;font-size:11px;margin:7px 0";
-    meta.textContent=item.category+" · "+formatNewsDate(item.published_at)+" · "+(item.is_published?"ПУБЛИКУВАНА":"ЧЕРНОВА")+(item.is_pinned?" · ЗАКАЧЕНА":"");
+    meta.textContent=item.category+" · "+formatNewsDate(item.published_at)+" · "+(item.is_archived?"АРХИВИРАНА":(item.is_published?"ПУБЛИКУВАНА":"ЧЕРНОВА"))+(item.is_pinned?" · ЗАКАЧЕНА":"");
     const summary=document.createElement("p");summary.style.cssText="color:#bbb;font-size:13px;line-height:1.6;margin:8px 0";summary.textContent=item.summary||item.content.slice(0,160);
     const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
     const makeButton=(label,action)=>{const b=document.createElement("button");b.type="button";b.className="secondary-button";b.textContent=label;b.dataset.action=action;b.dataset.id=item.id;actions.appendChild(b)};
-    makeButton("РЕДАКТИРАЙ","edit");makeButton(item.is_pinned?"ОТКАЧИ":"ЗАКАЧИ","pin");makeButton(item.is_published?"СКРИЙ":"ПУБЛИКУВАЙ","publish");makeButton("ИЗТРИЙ","delete");
+    makeButton("РЕДАКТИРАЙ","edit");makeButton(item.is_archived?"ВЪРНИ В НОВИНИ":"АРХИВИРАЙ","archive");makeButton(item.is_pinned?"ОТКАЧИ":"ЗАКАЧИ","pin");makeButton(item.is_published?"СКРИЙ":"ПУБЛИКУВАЙ","publish");makeButton("ИЗТРИЙ","delete");
     card.append(title,meta,summary,actions);newsAdminList.appendChild(card);
   });
 }
@@ -2372,7 +2372,7 @@ newsAdminList.addEventListener("click",async event=>{
       : await db.from("sexsi_news").select("is_published").eq("id",id).single();
   if(error){newsAdminListMessage.textContent="Грешка: "+error.message;return}
   if(action==="delete"){await loadAdminNews();return}
-  const field=action==="pin"?"is_pinned":"is_published";
+  const field=action==="pin"?"is_pinned":action==="archive"?"is_archived":"is_published";
   const updated=await db.from("sexsi_news").update({[field]:!data[field]}).eq("id",id);
   if(updated.error){newsAdminListMessage.textContent="Грешка: "+updated.error.message;return}
   await loadAdminNews();
