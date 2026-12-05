@@ -50,6 +50,16 @@
     "Формат: директни елиминации · 15 мача":"Format: single elimination · 15 matches",
     "Регистрацията ще бъде отворена след подготовка на системата за отбори.":"Registration will open once team registration is ready."
   });
+  Object.assign(dictionary, {
+    "16 teams · 32 players · BO1 · FREE ENTRY":"16 TEAMS · 32 PLAYERS · BO1 · FREE ENTRY",
+    "PRIZE POOL: 3,000 GOLD":"PRIZE POOL: 3,000 GOLD",
+    "2,000 GOLD / 1,000 GOLD":"2,000 GOLD / 1,000 GOLD",
+    "Checking tournament status...":"Checking tournament status...",
+    "Team registration is being prepared. It is not open yet.":"Team registration is being prepared. It is not open yet.",
+    "ADMINISTRATION":"ADMINISTRATION",
+    "OPEN REGISTRATION":"OPEN REGISTRATION",
+    "CLOSE REGISTRATION":"CLOSE REGISTRATION"
+  });
   document.documentElement.lang = "en";
   const translated = new WeakSet();
   const skip = new Set(["SCRIPT","STYLE","NOSCRIPT","TEXTAREA"]);
