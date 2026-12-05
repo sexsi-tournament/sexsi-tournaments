@@ -286,9 +286,7 @@ document.getElementById("registerForm").addEventListener("submit", async functio
     email: email,
     password: password,
     options: {
-      emailRedirectTo: new URLSearchParams(window.location.search).get("join") === "SEXSI-1V1-001"
-        ? "https://sexsi-tournament.github.io/sexsi-tournaments/profile.html?join=SEXSI-1V1-001"
-        : "https://sexsi-tournament.github.io/sexsi-tournaments/",
+      emailRedirectTo: "https://sexsi-tournament.github.io/sexsi-tournaments/profile.html",
       data: {
         username: username,
         player_id: playerGameId
