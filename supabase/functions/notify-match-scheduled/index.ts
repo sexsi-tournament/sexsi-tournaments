@@ -83,10 +83,10 @@ Deno.serve(async (req: Request) => {
         const recipient = users.get(player.id)!;
         if (sentTo.includes(recipient.email)) continue;
         const opponent = users.get(player.opponentId)!;
-        const subject = `Насрочен двубой №${match.match_number} | SEXSI 1V1 CUP #001`;
+        const subject = `Насрочен двубой №${match.match_number} | ${tournament?.name ?? "SEXSI TOURNAMENTS"}`;
         const message =
           `Здравейте, ${recipient.username}!\n\n` +
-          `Вашият двубой от ${tournament?.name ?? "SEXSI 1V1 CUP #001"} е насрочен.\n\n` +
+          `Вашият двубой от ${tournament?.name ?? "SEXSI TOURNAMENTS"} е насрочен.\n\n` +
           `Двубой: №${match.match_number}\nПротивник: ${opponent.username}\nДата: ${dateText}\nЧас: ${timeText} ч. (българско време)\nФормат: BO1 (една игра)\n\n` +
           `Моля, бъдете готови и се свържете своевременно с противника си за организацията на двубоя.\n\nПоздрави,\nЕкипът на SEXSI TOURNAMENTS`;
         try {
