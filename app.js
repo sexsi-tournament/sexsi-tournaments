@@ -535,7 +535,7 @@ async function loadSexsi2v2Panel() {
     );
     if (myMember) {
       const note = document.createElement("p");
-      note.textContent = "You have a team invitation. Accept or decline it below.";
+      note.textContent = "You have a team invitation. You can receive it without Discord linked, but you must link Discord and add your Standoff 2 Game ID before accepting.";
       details.appendChild(note);
       const accept = document.createElement("button");
       accept.type = "button";
@@ -553,6 +553,13 @@ async function loadSexsi2v2Panel() {
         if (error) {
           statusEl.textContent = "Invitation response failed: " + error.message;
           accept.disabled = decline.disabled = false;
+          return;
+        }
+        if (data === "profile_or_discord_incomplete") {
+          statusEl.textContent = "Before accepting, link your Discord account and add your Standoff 2 Game ID in your profile. Then refresh this page and accept the invitation.";
+          statusEl.style.color = "#e9bd59";
+          accept.disabled = false;
+          decline.disabled = false;
           return;
         }
         statusEl.textContent = data === "accepted" ? "Team invitation accepted." :
@@ -637,7 +644,7 @@ if (sexsi2v2CreateForm) {
         captain_discord_not_linked: "Link your Discord account first.",
         partner_not_found: "No SEXSI player was found with that exact username. Enter their SEXSI username, not their account UUID or Standoff 2 ID.",
         partner_game_id_missing: "Your teammate must add their Standoff 2 Game ID first.",
-        partner_discord_not_linked: "Your teammate must link their Discord account first.",
+        partner_discord_not_linked: "Your teammate must link their Discord account before accepting the invitation.",
         cannot_invite_self: "You cannot invite yourself.",
         player_already_in_team: "You or your teammate already belong to an active team.",
         team_name_or_membership_conflict: "Team name or player membership is already in use."
