@@ -63,9 +63,9 @@ section{padding:40px 5%}
 <div class="cards">
 
 <div class="card">
-<div class="status">● ОЧАКВАЙТЕ СКОРО</div>
+<div class="status" id="sexsi2v2CardStatus">● CHECKING REGISTRATION</div>
 <h3>SEXSI 2V2 CUP #001</h3>
-<p><strong>СТАТУС: ПОДГОТОВКА</strong></p>
+<p><strong id="sexsi2v2CardState">ПРОВЕРКА НА СТАТУСА...</strong></p>
 <p>Игра: STANDOFF 2</p>
 <p>Режим: 2V2 · BO1</p>
 <p>Участие: БЕЗПЛАТНО</p>
@@ -74,7 +74,7 @@ section{padding:40px 5%}
 <p>🥇 1-во място: 2 000 GOLD за отбора</p>
 <p>🥈 2-ро място: 1 000 GOLD за отбора</p>
 <p>Формат: директни елиминации · 15 мача</p>
-<p>Регистрацията все още не е отворена. Записването на отбори ще бъде достъпно от профила на играча.</p>
+<p id="sexsi2v2CardRegistration">Проверка на регистрацията...</p>
 </div>
 
 <div class="card">
@@ -135,6 +135,45 @@ async function loadParticipantCount() {
 loadParticipantCount();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+(async function loadSexsi2v2PublicStatus(){
+  const statusEl = document.getElementById("sexsi2v2CardStatus");
+  const stateEl = document.getElementById("sexsi2v2CardState");
+  const registrationEl = document.getElementById("sexsi2v2CardRegistration");
+  if (!statusEl || !stateEl || !registrationEl) return;
+  try {
+    const { data, error } = await tournamentSupabase.rpc("sexsi_2v2_get_public_status");
+    if (error || !data) throw error || new Error("No status data");
+    const count = Number(data.teams_count || 0);
+    const max = Number(data.max_teams || 16);
+    const open = data.registration_open === true && count < max;
+    if (open) {
+      statusEl.textContent = "● REGISTRATION OPEN";
+      statusEl.style.color = "#48d98a";
+      stateEl.textContent = "STATUS: REGISTRATION OPEN";
+      registrationEl.textContent = "Team registration is open. Register from your player profile. Teams registered: " + count + " / " + max + ".";
+    } else if (count >= max) {
+      statusEl.textContent = "● REGISTRATION FULL";
+      statusEl.style.color = "#f0b34a";
+      stateEl.textContent = "STATUS: SLOTS FULL";
+      registrationEl.textContent = "All " + max + " team slots have been filled.";
+    } else {
+      statusEl.textContent = "● REGISTRATION CLOSED";
+      statusEl.style.color = "#999";
+      stateEl.textContent = "STATUS: REGISTRATION CLOSED";
+      registrationEl.textContent = "Team registration is currently closed. Follow official announcements for updates. Teams registered: " + count + " / " + max + ".";
+    }
+  } catch (error) {
+    statusEl.textContent = "● STATUS UNAVAILABLE";
+    statusEl.style.color = "#f0b34a";
+    stateEl.textContent = "STATUS: TEMPORARILY UNAVAILABLE";
+    registrationEl.textContent = "The live registration status could not be loaded. Please refresh the page later.";
+    console.error("SEXSI 2V2 public status error:", error);
+  }
+})();
+</script>
+
 <script src="chat-notifications.js?v=1"></script>
 <script src="analytics.js?v=1"></script>
 <script src="bilingual.js?v=10"></script>
