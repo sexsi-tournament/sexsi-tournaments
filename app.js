@@ -50,7 +50,6 @@ function showPlayerDashboard(user, playerId) {
     }).catch(error => console.error("Admin access check failed:", error));
   }
 
-  loadTournamentRegistration(playerId);
   loadDiscordLinkStatus();
   loadSexsi2v2Panel();
   loadPlayerXP();
@@ -240,101 +239,26 @@ async function loadPlayerProfile(user) {
   showPlayerDashboard(user, data || "");
 }
 
-/* ЛИЧНИ ТУРНИРИ НА ИГРАЧА */
+/* CURRENT TOURNAMENT MATCHES */
 async function loadMyTournamentMatches(userId) {
   const container = document.getElementById("myTournamentMatches");
   if (!container) return;
-
   container.replaceChildren();
   const note = document.createElement("p");
   note.className = "message";
-  note.textContent = "Зареждане на личните двубои...";
+  note.textContent = userId
+    ? "Your 2V2 match schedule will appear here once the administrator generates the tournament bracket."
+    : "Log in to view your tournament information.";
   container.appendChild(note);
-
-  if (!userId) {
-    note.textContent = "Влез в профила си, за да виждаш личните си двубои.";
-    return;
-  }
-
-  const { data, error } = await db.rpc("sexsi_get_public_bracket");
-  if (error) {
-    console.error("My tournaments error:", error.message);
-    note.textContent = "Информацията за двубоите временно не е достъпна.";
-    return;
-  }
-
-  const matches = Array.isArray(data) ? data : [];
-  const { data: scheduleData, error: scheduleError } = await db.rpc("sexsi_get_public_match_schedules");
-  if (scheduleError) {
-    console.error("Match schedules error:", scheduleError.message);
-  } else {
-    const schedules = new Map((Array.isArray(scheduleData) ? scheduleData : []).map(item => [item.match_id, item.scheduled_at]));
-    matches.forEach(match => { match.scheduled_at = schedules.get(match.id) || null; });
-  }
-  const mine = matches.filter(match =>
-    match.player1_id === userId || match.player2_id === userId
-  );
-
-  if (!mine.length) {
-    note.textContent = matches.length
-      ? "Турнирната схема е създадена, но все още няма двубой, свързан с твоя профил. Провери дали Game ID-то ти съвпада с регистрацията."
-      : "Записването ти се управлява отделно. Личните двубои ще се появят тук след създаването на турнирната схема.";
-    return;
-  }
-
-  note.textContent = "Твоите двубои в SEXSI 1V1 CUP #001";
-  mine.sort((a,b) =>
-    Number(a.round_number) - Number(b.round_number) ||
-    Number(a.match_number) - Number(b.match_number)
-  );
-
-  mine.forEach(match => {
-    const card = document.createElement("article");
-    card.style.cssText = "padding:14px;background:#151515;border:1px solid #383033;border-radius:7px";
-
-    const heading = document.createElement("strong");
-    heading.textContent = "КРЪГ " + (match.round_number || "—") + " · МАЧ №" + (match.match_number || "—");
-
-    const opponent = document.createElement("p");
-    opponent.style.cssText = "margin:9px 0;color:#ddd";
-    const isPlayer1 = match.player1_id === userId;
-    const opponentName = isPlayer1 ? match.player2_name : match.player1_name;
-    opponent.textContent = "ПРОТИВНИК: " + (opponentName || "Очаква се");
-
-    const schedule = document.createElement("p");
-    schedule.style.cssText = "margin:6px 0;color:#e9bd59;font-size:13px;font-weight:bold";
-    schedule.textContent = match.scheduled_at
-      ? "НАСРОЧЕН ДВУБОЙ: " + new Date(match.scheduled_at).toLocaleString("bg-BG", { dateStyle: "medium", timeStyle: "short" })
-      : "ЧАС: Все още не е уговорен";
-
-    const result = document.createElement("p");
-    result.style.cssText = "margin:6px 0;color:#aaa;font-size:13px";
-    result.textContent = "РЕЗУЛТАТ: " +
-      (match.score_player1 == null ? "—" : match.score_player1) + " : " +
-      (match.score_player2 == null ? "—" : match.score_player2);
-
-    const status = document.createElement("p");
-    status.style.cssText = "margin:6px 0;font-size:12px;font-weight:bold;color:" +
-      (match.status === "completed" ? "#65e69a" : "#e9bd59");
-    status.textContent = match.status === "completed"
-      ? (match.winner_id === userId ? "ПОБЕДА" : "ЗАГУБА") + (match.winner_name ? " · " + match.winner_name : "")
-      : match.status === "ongoing" ? "ДВУБОЯТ Е В ХОД" : "ПРЕДСТОИ";
-
-    card.append(heading, opponent, schedule, result, status);
-    container.appendChild(card);
-  });
 }
 
 const refreshMyTournamentsButton = document.getElementById("refreshMyTournaments");
 if (refreshMyTournamentsButton) {
   refreshMyTournamentsButton.addEventListener("click", async function() {
     refreshMyTournamentsButton.disabled = true;
-    refreshMyTournamentsButton.textContent = "ОБНОВЯВАНЕ...";
     const { data } = await db.auth.getSession();
-    const userId = data.session?.user?.id || "";
-    await loadMyTournamentMatches(userId);
+    await loadMyTournamentMatches(data.session?.user?.id || "");
     refreshMyTournamentsButton.disabled = false;
-    refreshMyTournamentsButton.textContent = "ОБНОВИ ИНФОРМАЦИЯТА";
   });
 }
 
@@ -502,120 +426,6 @@ if (resetPasswordForm) {
   await loadPlayerProfile(data.session.user);
 })();
 
-
-/* ЗАПИСВАНЕ ЗА SEXSI 1V1 CUP #001 */
-async function loadTournamentRegistration(playerId) {
-  const button = document.getElementById("tournamentSignupButton");
-  const message = document.getElementById("tournamentSignupMessage");
-  const countElement = document.getElementById("tournamentSignupCount");
-  if (!button || !message || !countElement) return;
-
-  button.disabled = true;
-  button.textContent = "ПРОВЕРКА...";
-
-  const [{ data: status, error: statusError }, { data: count, error: countError }] =
-    await Promise.all([
-      db.rpc("sexsi_get_my_tournament_status"),
-      db.rpc("sexsi_get_registration_count")
-    ]);
-
-  if (countError || !Number.isInteger(Number(count))) {
-    countElement.textContent = "Временно недостъпно";
-  } else {
-    countElement.textContent = String(count);
-  }
-
-  if (statusError) {
-    message.textContent = "Не успяхме да проверим записването. Опитай отново.";
-    button.disabled = false;
-    button.textContent = "ПРОВЕРИ ОТНОВО";
-    return;
-  }
-
-  if (status === "registered") {
-    button.textContent = "ВЕЧЕ СИ ЗАПИСАН";
-    button.disabled = true;
-    message.textContent = "Участието ти в SEXSI 1V1 CUP #001 е потвърдено.";
-    return;
-  }
-
-  if (!playerId) {
-    button.textContent = "ДОБАВИ GAME ID";
-    button.disabled = true;
-    message.textContent = "Първо добави валидно Standoff 2 ID в профила си.";
-    return;
-  }
-
-  if (!countError && Number(count) >= 16) {
-    button.textContent = "МЕСТАТА СА ЗАПЪЛНЕНИ";
-    button.disabled = true;
-    message.textContent = "Турнирът вече има 16 участници.";
-    return;
-  }
-
-  button.disabled = false;
-  button.textContent = "ЗАПИШИ СЕ ЗА ТУРНИРА";
-  message.textContent = "Все още не си записан за турнира.";
-
-  if (new URLSearchParams(window.location.search).get("join") === "SEXSI-1V1-001") {
-    document.getElementById("tournamentSignupCard").scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-}
-
-const tournamentSignupButton = document.getElementById("tournamentSignupButton");
-if (tournamentSignupButton) {
-  tournamentSignupButton.addEventListener("click", async function() {
-    const message = document.getElementById("tournamentSignupMessage");
-    tournamentSignupButton.disabled = true;
-    tournamentSignupButton.textContent = "ЗАПИСВАНЕ...";
-
-    const { data, error } = await db.rpc("sexsi_register_for_tournament");
-
-    if (error) {
-      message.textContent = "Грешка при записването: " + error.message;
-      tournamentSignupButton.disabled = false;
-      tournamentSignupButton.textContent = "ОПИТАЙ ОТНОВО";
-      return;
-    }
-
-    const playerId = document.getElementById("playerId").textContent;
-    await loadTournamentRegistration(playerId === "НЯМА ДОБАВЕНО ID" ? "" : playerId);
-
-    if (data === "registered") {
-      message.textContent = "Успешно се записа за SEXSI 1V1 CUP #001!";
-      tournamentSignupButton.textContent = "УСПЕШНО ЗАПИСАН";
-    } else if (data === "already_registered") {
-      message.textContent = "Вече си записан за този турнир.";
-      tournamentSignupButton.textContent = "ВЕЧЕ СИ ЗАПИСАН";
-    } else if (data === "full") {
-      message.textContent = "Местата са запълнени. Турнирът е с максимум 16 участници.";
-      tournamentSignupButton.textContent = "МЕСТАТА СА ЗАПЪЛНЕНИ";
-    } else if (data === "missing_player_id") {
-      message.textContent = "Първо добави валидно Standoff 2 ID в профила си.";
-      tournamentSignupButton.disabled = false;
-      tournamentSignupButton.textContent = "ОПИТАЙ ОТНОВО";
-    } else if (data === "blocked") {
-      message.textContent = "Нямаш право да се запишеш за този турнир. Свържи се с администратора.";
-      tournamentSignupButton.textContent = "ЗАПИСВАНЕТО Е ЗАБРАНЕНО";
-    } else if (data === "deadline_passed") {
-      message.textContent = "Крайният срок за записване беше 25.11.2026 г.";
-      tournamentSignupButton.disabled = true;
-      tournamentSignupButton.textContent = "ЗАПИСВАНЕТО Е ПРИКЛЮЧИЛО";
-    } else if (data === "closed") {
-      message.textContent = "Регистрацията за този турнир е затворена.";
-      tournamentSignupButton.disabled = true;
-      tournamentSignupButton.textContent = "РЕГИСТРАЦИЯТА Е ЗАТВОРЕНА";
-    } else if (data === "not_logged_in") {
-      message.textContent = "Трябва да влезеш в профила си.";
-      tournamentSignupButton.disabled = false;
-      tournamentSignupButton.textContent = "ОПИТАЙ ОТНОВО";
-    } else {
-      message.textContent = "Получен е неочакван отговор от сървъра.";
-      tournamentSignupButton.disabled = false;
-      tournamentSignupButton.textContent = "ОПИТАЙ ОТНОВО";
-    }
-  });
-}
 
 // ПРОМЯНА НА STANDOFF 2 ID
 document.getElementById("savePlayerGameId").addEventListener("click", async function() {
