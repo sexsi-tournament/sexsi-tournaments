@@ -179,7 +179,7 @@ footer{text-align:center;padding:22px;color:#666;border-top:1px solid #222;font-
  async function renderNews(){
   list.innerHTML="";list.appendChild(make("div","status","Зареждане на публикациите..."));
   const {data,error}=await db.from("sexsi_news").select("id,title,summary,content,category,published_at,is_pinned,live_url")
-   .eq("is_published",true).order("is_pinned",{ascending:false}).order("published_at",{ascending:false});
+   .eq("is_published",true).eq("is_archived",false).order("is_pinned",{ascending:false}).order("published_at",{ascending:false});
   list.innerHTML="";
   if(error||!data||!data.length){
    list.appendChild(make("div","status",error?"Новините временно не могат да се заредят.":"Все още няма публикувани новини."));return;
