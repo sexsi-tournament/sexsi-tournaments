@@ -48,7 +48,7 @@
     "1-во място: 2 000 GOLD за отбора":"1st place: 2,000 GOLD for the team",
     "2-ро място: 1 000 GOLD за отбора":"2nd place: 1,000 GOLD for the team",
     "Формат: директни елиминации · 15 мача":"Format: single elimination · 15 matches",
-    "Регистрацията ще бъде отворена след подготовка на системата за отбори.":"Registration will open once team registration is ready."
+    "Регистрацията ще бъде отворена след подготовка на системата за отбори.":"Registration is not open yet. Team sign-up will be available from the player profile."
   });
   Object.assign(dictionary, {
     "16 teams · 32 players · BO1 · FREE ENTRY":"16 TEAMS · 32 PLAYERS · BO1 · FREE ENTRY",
