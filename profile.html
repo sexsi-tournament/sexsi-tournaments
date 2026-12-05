@@ -113,18 +113,7 @@ footer{padding:30px 7%;border-top:1px solid #292929;color:#777;font-size:12px}
   <input id="editPlayerGameId" type="text" placeholder="Ново Standoff 2 ID">
 
   <button type="button" id="savePlayerGameId">ЗАПАЗИ ID</button>
-  <p id="playerGameIdMessage" class="message"></p>
-
-  <div id="tournamentSignupCard" style="margin-top:28px;padding:20px;background:#0d0d0d;border:1px solid #7d2529;border-radius:8px">
-    <h2>SEXSI 1V1 CUP #001</h2>
-    <p style="color:#aaa">Записването за турнира е отделно от създаването на профил.</p>
-    <p>Участници: <strong id="tournamentSignupCount">Зареждане...</strong> / 16</p>
-    <button type="button" id="tournamentSignupButton">ЗАПИШИ СЕ ЗА ТУРНИРА</button>
-    <p style="color:#e9bd59;font-size:12px;line-height:1.6;margin:10px 0 0">📧 Важно: 3 дни преди началото на турнира ще получиш имейл с напомняне и важна информация за участието.</p>
-    <p id="tournamentSignupMessage" class="message" aria-live="polite"></p>
-  </div>
-
-  <div id="sexsi2v2Card" style="margin-top:24px;padding:20px;background:#0d0d0d;border:1px solid #7d2529;border-radius:8px">
+  <p id="playerGameIdMessage" class="message"></p>\n\n  <div id="sexsi2v2Card" style="margin-top:24px;padding:20px;background:#0d0d0d;border:1px solid #7d2529;border-radius:8px">
     <h2>SEXSI 2V2 CUP #001</h2>
     <p style="color:#aaa">16 teams · 32 players · BO1 · FREE ENTRY</p>
     <p><strong>PRIZE POOL: 3,000 GOLD</strong> · 2,000 GOLD / 1,000 GOLD</p>
@@ -151,11 +140,10 @@ footer{padding:30px 7%;border-top:1px solid #292929;color:#777;font-size:12px}
 
   <div id="myTournamentMatchesCard" style="margin-top:24px;padding:20px;background:#0d0d0d;border:1px solid #7d2529;border-radius:8px">
     <h2>МОИТЕ ТУРНИРИ</h2>
-    <p style="color:#aaa">Твоето участие и личните ти двубои в SEXSI TOURNAMENTS.</p>
+    <p style="color:#aaa">Your current tournament participation and match updates will appear here.</p>
     <div id="myTournamentMatches" aria-live="polite" style="display:grid;gap:10px">
-      <p class="message">Зареждане на личните турнири...</p>
+      <p class="message">Your 2V2 match schedule will appear here after the bracket is generated.</p>
     </div>
-    <button type="button" id="refreshMyTournaments" style="margin-top:12px">ОБНОВИ ИНФОРМАЦИЯТА</button>
   </div>
 
   <button type="button" id="logoutButton">ИЗХОД ОТ ПРОФИЛА</button>
@@ -180,7 +168,7 @@ footer{padding:30px 7%;border-top:1px solid #292929;color:#777;font-size:12px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="chat-notifications.js?v=1"></script>
 <script src="analytics.js?v=1"></script>
-<script src="bilingual.js?v=11"></script>
+<script src="bilingual.js?v=12"></script>
 <script src="site-nav.js?v=6"></script>
 </body>
 </html>
