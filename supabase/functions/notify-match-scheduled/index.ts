@@ -43,8 +43,11 @@ Deno.serve(async (req: Request) => {
     if (!match || !match.scheduled_at || !match.player1_id || !match.player2_id) return reply({ error: "Match is missing, unscheduled, or has incomplete players" }, 404);
 
     const { data: tournament, error: tournamentError } = await admin.from("tournaments")
-      .select("name").eq("id", match.tournament_id).maybeSingle();
+      .select("name,status").eq("id", match.tournament_id).maybeSingle();
     if (tournamentError) throw tournamentError;
+    if (["completed","finished","cancelled","archived"].includes(String(tournament?.status ?? "").toLowerCase())) {
+      return reply({ skipped: true, reason: "Tournament is archived" });
+    }
 
     const claim = await admin.from("matches")
       .update({ schedule_email_status: "sending", schedule_email_error: null })
