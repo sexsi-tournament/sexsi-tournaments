@@ -802,36 +802,61 @@ if (sexsi2v2CreateForm) {
   sexsi2v2CreateForm.addEventListener("submit", async event => {
     event.preventDefault();
     const button = sexsi2v2CreateForm.querySelector("button[type='submit']");
-    const statusEl = document.getElementById("sexsi2v2Status");
+    const messageEl = document.getElementById("sexsi2v2CreateMessage");
+    const teamName = document.getElementById("sexsi2v2TeamName").value.trim();
+    const partnerUsername = document.getElementById("sexsi2v2PartnerUsername").value.trim();
     button.disabled = true;
     button.textContent = "CREATING TEAM...";
-    const { data, error } = await db.rpc("sexsi_2v2_create_team", {
-      p_team_name: document.getElementById("sexsi2v2TeamName").value.trim(),
-      p_partner_username: document.getElementById("sexsi2v2PartnerUsername").value.trim()
-    });
-    if (error) {
-      statusEl.textContent = "Team creation failed: " + error.message;
-    } else {
+    if (messageEl) {
+      messageEl.textContent = "Sending team invitation...";
+      messageEl.style.color = "#e9bd59";
+    }
+
+    try {
+      const { data, error } = await db.rpc("sexsi_2v2_create_team", {
+        p_team_name: teamName,
+        p_partner_username: partnerUsername
+      });
+      if (error) throw error;
+
       const messages = {
-        invitation_sent: "Team created. An invitation was sent to your teammate.",
-        registration_closed: "Registration is not open yet.",
+        invitation_sent: "Team created. Invitation sent to " + partnerUsername + ".",
+        not_logged_in: "Your session has expired. Sign in again.",
+        registration_closed: "Registration is not open.",
         full: "All 16 team places are taken.",
         invalid_team_name: "Team name must contain 3–24 characters.",
         captain_game_id_missing: "Add your Standoff 2 Game ID to your profile first.",
         captain_discord_not_linked: "Link your Discord account first.",
-        partner_not_found: "No SEXSI player was found with that username.",
+        partner_not_found: "No SEXSI player was found with that exact username. Enter their SEXSI username, not their account UUID or Standoff 2 ID.",
         partner_game_id_missing: "Your teammate must add their Standoff 2 Game ID first.",
         partner_discord_not_linked: "Your teammate must link their Discord account first.",
         cannot_invite_self: "You cannot invite yourself.",
         player_already_in_team: "You or your teammate already belong to an active team.",
         team_name_or_membership_conflict: "Team name or player membership is already in use."
       };
-      statusEl.textContent = messages[data?.status] || ("Team service response: " + (data?.status || "unknown"));
-      if (data?.status === "invitation_sent") sexsi2v2CreateForm.reset();
+      const resultMessage = messages[data?.status] || ("Unexpected team service response: " + JSON.stringify(data));
+      if (messageEl) {
+        messageEl.textContent = resultMessage;
+        messageEl.style.color = data?.status === "invitation_sent" ? "#65e69a" : "#ff7777";
+      }
+      if (data?.status === "invitation_sent") {
+        sexsi2v2CreateForm.reset();
+        await loadSexsi2v2Panel();
+        if (messageEl) {
+          messageEl.textContent = resultMessage;
+          messageEl.style.color = "#65e69a";
+        }
+      }
+    } catch (error) {
+      console.error("SEXSI 2V2 team creation error:", error);
+      if (messageEl) {
+        messageEl.textContent = "Team creation failed: " + (error?.message || String(error));
+        messageEl.style.color = "#ff7777";
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = "CREATE TEAM & SEND INVITATION";
     }
-    button.disabled = false;
-    button.textContent = "CREATE TEAM & SEND INVITATION";
-    await loadSexsi2v2Panel();
   });
 }
 
