@@ -49,127 +49,33 @@ button:disabled{opacity:.55;cursor:wait}
 <main>
 <div class="eyebrow">PLAYER DASHBOARD · STANDOFF 2</div>
 <h1>МОИТЕ ДВУБОИ</h1>
-<p class="lead">Тук ще виждаш личните си срещи, съперниците, насрочените часове и резултатите от турнирите.</p>
+<p class="lead">Your team matches, opponents, schedules and results for the current 2V2 tournament will appear here.</p>
 <div class="toolbar">
-<strong id="matchSummary">Проверка на профила...</strong>
+<strong id="matchSummary">2V2 MATCHES</strong>
 <button id="refreshMatches" type="button">ОБНОВИ</button>
 </div>
-<div id="matchesList" aria-live="polite"><div class="empty">Зареждане на личните двубои...</div></div>
+<div id="matchesList" aria-live="polite"><div class="empty">The SEXSI 2V2 CUP #001 bracket has not been generated yet. Your matches will appear here after the administrator creates it.</div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const matchesDb = window.supabase.createClient(
-  "https://fyxlwcoochsuzhqostpe.supabase.co",
-  "sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP",
-  {auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}}
-);
 const list = document.getElementById("matchesList");
-const summary = document.getElementById("matchSummary");
 const refreshButton = document.getElementById("refreshMatches");
-
-function showMessage(message, isError=false){
-  list.replaceChildren();
-  const box=document.createElement("div");
-  box.className=isError?"notice":"empty";
-  box.textContent=message;
-  list.appendChild(box);
-}
-
-async function loadMatches(){
-  refreshButton.disabled=true;
-  refreshButton.textContent="ЗАРЕЖДАНЕ...";
-  const {data:sessionData,error:sessionError}=await matchesDb.auth.getSession();
-  if(sessionError || !sessionData.session){
-    summary.textContent="Не си влязъл в профила си";
-    showMessage("За да виждаш личните си двубои, първо влез в профила си.",false);
-    const link=document.createElement("a");
-    link.href="profile.html#loginForm";
-    link.textContent="ВЛЕЗ В ПРОФИЛА";
-    link.className="btn";
-    list.firstChild.appendChild(document.createElement("br"));
-    list.firstChild.appendChild(link);
-    refreshButton.disabled=false;
-    refreshButton.textContent="ОБНОВИ";
-    return;
-  }
-
-  const userId=sessionData.session.user.id;
-  const {data,error}=await matchesDb.rpc("sexsi_get_public_bracket");
-  if(error){
-    console.error("Personal matches error:",error.message);
-    summary.textContent="Двубоите не са достъпни";
-    showMessage("В момента не успяхме да заредим турнирната схема. Опитай отново.",true);
-    refreshButton.disabled=false;
-    refreshButton.textContent="ОБНОВИ";
-    return;
-  }
-
-  const matches=Array.isArray(data)?data:[];
-  const {data:scheduleData,error:scheduleError}=await matchesDb.rpc("sexsi_get_public_match_schedules");
-  if(!scheduleError){
-    const schedules=new Map((Array.isArray(scheduleData)?scheduleData:[]).map(item=>[item.match_id,item.scheduled_at]));
-    matches.forEach(match=>{match.scheduled_at=schedules.get(match.id)||null;});
-  }
-  const mine=matches.filter(match=>match.player1_id===userId||match.player2_id===userId)
-    .sort((a,b)=>Number(a.round_number)-Number(b.round_number)||Number(a.match_number)-Number(b.match_number));
-
-  summary.textContent=mine.length?("Намерени двубои: "+mine.length):"Все още нямаш насрочени двубои";
-  if(!mine.length){
-    showMessage(matches.length
-      ?"Турнирната схема е създадена, но все още няма двубой, свързан с твоя профил. Провери дали Game ID-то ти съвпада с регистрацията."
-      :"Личните ти двубои ще се появят тук, след като бъде създадена турнирната схема.");
-    refreshButton.disabled=false;
-    refreshButton.textContent="ОБНОВИ";
-    return;
-  }
-
-  list.replaceChildren();
-  mine.forEach(match=>{
-    const isPlayer1=match.player1_id===userId;
-    const ownName=isPlayer1?match.player1_name:match.player2_name;
-    const opponentName=isPlayer1?match.player2_name:match.player1_name;
-    const ownScore=isPlayer1?match.score_player1:match.score_player2;
-    const opponentScore=isPlayer1?match.score_player2:match.score_player1;
-    const card=document.createElement("article");
-    card.className="match-card";
-    const top=document.createElement("div");
-    top.className="match-top";
-    top.textContent="КРЪГ "+(match.round_number||"—")+" · МАЧ №"+(match.match_number||"—")+" · SEXSI 1V1 CUP #001";
-    const players=document.createElement("div");
-    players.className="players";
-    const own=document.createElement("strong");
-    own.textContent=ownName||"ТВОЯТ ПРОФИЛ";
-    const versus=document.createElement("span");
-    versus.className="versus";
-    versus.textContent=(ownScore==null||opponentScore==null)?"VS":ownScore+" : "+opponentScore;
-    const opponent=document.createElement("strong");
-    opponent.textContent=opponentName||"ОЧАКВА СЕ СЪПЕРНИК";
-    players.append(own,versus,opponent);
-    const schedule=document.createElement("p");
-    schedule.className="meta";
-    schedule.textContent=match.scheduled_at
-      ?"НАСРОЧЕН ДВУБОЙ: "+new Date(match.scheduled_at).toLocaleString("bg-BG",{dateStyle:"medium",timeStyle:"short"})
-      :"ЧАС: Все още не е уговорен";
-    const status=document.createElement("p");
-    status.className="status";
-    status.textContent=match.status==="completed"
-      ?(match.winner_id===userId?"ПОБЕДА":"ЗАГУБА")
-      :match.status==="ongoing"?(match.scheduled_at?"ГОТОВ ЗА ИГРА":"ОЧАКВА НАСРОЧВАНЕ"):"ПРЕДСТОИ";
-    status.style.color=match.status==="completed"?"#65e69a":"#e9bd59";
-    card.append(top,players,schedule,status);
-    list.appendChild(card);
-  });
-  refreshButton.disabled=false;
-  refreshButton.textContent="ОБНОВИ";
-}
-refreshButton.addEventListener("click",loadMatches);
-loadMatches();
+refreshButton.addEventListener("click", async () => {
+  refreshButton.disabled = true;
+  refreshButton.textContent = "REFRESHING...";
+  const box = document.createElement("div");
+  box.className = "empty";
+  box.textContent = "The SEXSI 2V2 CUP #001 bracket has not been generated yet. Your matches will appear here after the administrator creates it.";
+  list.replaceChildren(box);
+  refreshButton.disabled = false;
+  refreshButton.textContent = "REFRESH";
+});
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="chat-notifications.js?v=1"></script>
 <script src="analytics.js?v=1"></script>
 <div style="padding:14px;text-align:center"><a href="privacy.html" style="color:#999;font-size:11px">ПОВЕРИТЕЛНОСТ</a></div>
-<script src="bilingual.js?v=11"></script>
+<script src="bilingual.js?v=12"></script>
 <script src="site-nav.js?v=6"></script>
 </body>
 </html>
