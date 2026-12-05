@@ -619,6 +619,7 @@ footer{
     grid-template-columns:1fr;
   }
 }
+[data-legacy-1v1="true"]{display:none !important;}
 </style>
   <link rel="stylesheet" href="elite.css?v=20261119-red6">
 <meta name="description" content="Secure administration tools for SEXSI TOURNAMENTS tournaments, players, matches and rewards.">
@@ -644,15 +645,15 @@ footer{
   <button class="menu-item active" data-view="dashboard">ОБЩ ПРЕГЛЕД</button>
   <button class="menu-item" data-view="registrations">РЕГИСТРАЦИИ</button>
   <button class="menu-item" data-view="2v2-teams">SEXSI 2V2 · ОТБОРИ</button>
-  <button class="menu-item" data-view="emails" hidden>ИМЕЙЛИ КЪМ ИГРАЧИ</button>
+  <button class="menu-item" data-view="emails" data-legacy-1v1="true" hidden>ИМЕЙЛИ КЪМ ИГРАЧИ</button>
   <button class="menu-item" data-view="discord">DISCORD АКАУНТИ</button>
   <a class="menu-item" href="recruitment-admin.html" style="display:block;text-decoration:none">КАНДИДАТУРИ</a>
   <a class="menu-item" href="messages.html" style="display:block;text-decoration:none">СЪОБЩЕНИЯ</a>
   <button class="menu-item" data-view="moderator-reports">СИГНАЛИ ОТ МОДЕРАТОРИ</button>
   <button class="menu-item" data-view="players">ВСИЧКИ ИГРАЧИ</button>
   <button class="menu-item" data-view="player-management">УПРАВЛЕНИЕ НА ИГРАЧИ</button>
-  <button class="menu-item" data-view="matches" hidden>ТУРНИРНА СХЕМА</button>
-  <button class="menu-item" data-view="rewards" hidden>НАГРАДИ И ИЗПЛАЩАНИЯ</button>
+  <button class="menu-item" data-view="matches" data-legacy-1v1="true" hidden>ТУРНИРНА СХЕМА</button>
+  <button class="menu-item" data-view="rewards" data-legacy-1v1="true" hidden>НАГРАДИ И ИЗПЛАЩАНИЯ</button>
   <button class="menu-item" data-view="analytics">АНАЛИЗИ И ПОСЕЩЕНИЯ</button>
   <button class="menu-item" data-view="news">НОВИНИ</button>
   <button class="menu-item" data-view="admin-management" data-owner-only hidden>УПРАВЛЕНИЕ НА АДМИНИСТРАТОРИ</button>
@@ -717,7 +718,7 @@ footer{
       </button>
 
       <button class="dashboard-action" data-open-view="2v2-teams"><strong>SEXSI 2V2 · ОТБОРИ</strong><span>Преглед на отборите, двамата играчи, Discord свързването и статуса на регистрацията.</span></button>
-      <button class="dashboard-action" data-open-view="emails" hidden>
+      <button class="dashboard-action" data-open-view="emails" data-legacy-1v1="true" hidden>
         <strong>ИМЕЙЛИ КЪМ ИГРАЧИ</strong>
         <span>Състави съобщение и го изпрати директно до всички участници в SEXSI 1V1 CUP #001.</span>
       </button>
@@ -739,11 +740,11 @@ footer{
         <span>Редактиране на GAME ID и блокиране на профили.</span>
       </button>
 
-      <button class="dashboard-action" data-open-view="matches" hidden>
+      <button class="dashboard-action" data-open-view="matches" data-legacy-1v1="true" hidden>
         <strong>ТУРНИРНА СХЕМА</strong>
         <span>Преглед на двубоите и резултатите.</span>
       </button>
-      <button class="dashboard-action" data-open-view="rewards" hidden><strong>НАГРАДИ И ИЗПЛАЩАНИЯ</strong><span>Регистър, доказателства и потвърждения от победителите.</span></button>
+      <button class="dashboard-action" data-open-view="rewards" data-legacy-1v1="true" hidden><strong>НАГРАДИ И ИЗПЛАЩАНИЯ</strong><span>Регистър, доказателства и потвърждения от победителите.</span></button>
       <button class="dashboard-action" data-open-view="analytics">
         <strong>АНАЛИЗИ И ПОСЕЩЕНИЯ</strong>
         <span>Статистика за посещенията на сайта.</span>
@@ -906,7 +907,7 @@ footer{
     </div>
   </section>
 
-  <section class="admin-view" id="emailsPanel" hidden>
+  <section class="admin-view" id="emailsPanel" data-legacy-1v1="true" hidden>
     <button class="secondary-button back-dashboard">← НАЗАД</button>
     <div class="section-title">ИМЕЙЛИ КЪМ УЧАСТНИЦИТЕ</div>
     <p class="section-description">Изпращане на едно и също съобщение до всички записани участници в SEXSI 1V1 CUP #001. Получателите се определят автоматично от регистрациите на турнира.</p>
@@ -999,7 +1000,7 @@ footer{
       </div>
     </div>
   </section>
-  <section class="admin-view" id="matchesPanel" hidden>
+  <section class="admin-view" id="matchesPanel" data-legacy-1v1="true" hidden>
     <button class="secondary-button back-dashboard">← НАЗАД</button>
 
     <div class="section-title">ТУРНИРНА СХЕМА</div>
@@ -1023,7 +1024,7 @@ footer{
     </div>
   </section>
 
-  <section class="admin-view" id="rewardsPanel" hidden>
+  <section class="admin-view" id="rewardsPanel" data-legacy-1v1="true" hidden>
     <button class="secondary-button back-dashboard">← НАЗАД</button>
     <div class="section-title">НАГРАДИ И ИЗПЛАЩАНИЯ</div>
     <p class="section-description">Управление на шампионската награда от 5000 Gold за SEXSI 1V1 CUP #001.</p>
