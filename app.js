@@ -52,6 +52,7 @@ function showPlayerDashboard(user, playerId) {
 
   loadTournamentRegistration(playerId);
   loadDiscordLinkStatus();
+  loadSexsi2v2Panel();
   loadPlayerXP();
   loadMyTournamentMatches(user.id);
   loadMyRewardPayouts(user.id);
@@ -673,6 +674,164 @@ if (publishQuizControlButton) {
     } finally {
       publishQuizControlButton.disabled = false;
     }
+  });
+}
+
+
+/* SEXSI 2V2 CUP #001 TEAM REGISTRATION */
+async function loadSexsi2v2Panel() {
+  const statusEl = document.getElementById("sexsi2v2Status");
+  const details = document.getElementById("sexsi2v2TeamDetails");
+  const form = document.getElementById("sexsi2v2CreateForm");
+  const admin = document.getElementById("sexsi2v2AdminControls");
+  const adminStatus = document.getElementById("sexsi2v2AdminStatus");
+  const toggle = document.getElementById("sexsi2v2ToggleRegistration");
+  if (!statusEl || !details || !form) return;
+
+  statusEl.textContent = "Checking team registration...";
+  details.replaceChildren();
+  form.style.display = "none";
+  if (admin) admin.style.display = "none";
+
+  const [{ data: tournament, error: tournamentError }, { data: team, error: teamError }] = await Promise.all([
+    db.rpc("sexsi_2v2_get_status"),
+    db.rpc("sexsi_2v2_get_my_team")
+  ]);
+  if (tournamentError || teamError || !tournament) {
+    statusEl.textContent = "2V2 information is temporarily unavailable. Please refresh.";
+    console.error("SEXSI 2V2 load error:", tournamentError || teamError);
+    return;
+  }
+
+  statusEl.textContent = "Teams: " + tournament.teams_count + " / " + tournament.max_teams +
+    " · Prize pool: " + tournament.prize_pool +
+    " · " + (tournament.registration_open ? "REGISTRATION OPEN" : "REGISTRATION NOT OPEN YET");
+
+  if (team) {
+    const heading = document.createElement("strong");
+    heading.textContent = "YOUR TEAM: " + team.team_name;
+    details.appendChild(heading);
+    const list = document.createElement("ul");
+    list.style.cssText = "color:#bbb;line-height:1.9;padding-left:22px";
+    (team.members || []).forEach(member => {
+      const item = document.createElement("li");
+      item.textContent = member.username + " · " +
+        (member.member_role === "captain" ? "CAPTAIN" : "PLAYER") + " · " +
+        (member.member_status === "accepted" ? "CONFIRMED" : member.member_status.toUpperCase());
+      list.appendChild(item);
+    });
+    details.appendChild(list);
+
+    const myMember = (team.members || []).find(member =>
+      member.member_role === "player" && member.member_status === "invited"
+    );
+    if (myMember) {
+      const note = document.createElement("p");
+      note.textContent = "You have a team invitation. Accept or decline it below.";
+      details.appendChild(note);
+      const accept = document.createElement("button");
+      accept.type = "button";
+      accept.textContent = "ACCEPT INVITATION";
+      const decline = document.createElement("button");
+      decline.type = "button";
+      decline.textContent = "DECLINE";
+      decline.style.cssText = "margin-left:8px;background:#444";
+      const respond = async accepted => {
+        accept.disabled = decline.disabled = true;
+        const { data, error } = await db.rpc("sexsi_2v2_respond_invite", {
+          p_team_id: team.team_id,
+          p_accept: accepted
+        });
+        if (error) {
+          statusEl.textContent = "Invitation response failed: " + error.message;
+          accept.disabled = decline.disabled = false;
+          return;
+        }
+        statusEl.textContent = data === "accepted" ? "Team invitation accepted." :
+          data === "declined" ? "Team invitation declined." : "Could not process invitation: " + data;
+        await loadSexsi2v2Panel();
+      };
+      accept.addEventListener("click", () => respond(true));
+      decline.addEventListener("click", () => respond(false));
+      details.append(accept, decline);
+    } else if (team.status === "pending_invite") {
+      const pending = document.createElement("p");
+      pending.style.color = "#e9bd59";
+      pending.textContent = "Waiting for your teammate to accept the invitation.";
+      details.appendChild(pending);
+    } else if (team.status === "ready") {
+      const ready = document.createElement("p");
+      ready.style.color = "#65e69a";
+      ready.textContent = "Both players confirmed. Your team is registered.";
+      details.appendChild(ready);
+    }
+  } else if (tournament.registration_open) {
+    form.style.display = "block";
+  } else {
+    const note = document.createElement("p");
+    note.style.color = "#e9bd59";
+    note.textContent = "Team registration is being prepared. It is not open yet.";
+    details.appendChild(note);
+  }
+
+  const { data: access } = await db.rpc("sexsi_admin_get_access");
+  if (access?.authorized && admin && toggle) {
+    admin.style.display = "block";
+    adminStatus.textContent = tournament.registration_open
+      ? "Registration is currently OPEN."
+      : "Registration is currently CLOSED.";
+    toggle.textContent = tournament.registration_open ? "CLOSE REGISTRATION" : "OPEN REGISTRATION";
+    toggle.style.background = tournament.registration_open ? "#8b2028" : "#ed252d";
+    toggle.onclick = async () => {
+      toggle.disabled = true;
+      const { error } = await db.rpc("sexsi_admin_set_2v2_registration", {
+        p_open: !tournament.registration_open
+      });
+      toggle.disabled = false;
+      if (error) {
+        adminStatus.textContent = "Could not update registration: " + error.message;
+        return;
+      }
+      await loadSexsi2v2Panel();
+    };
+  }
+}
+
+const sexsi2v2CreateForm = document.getElementById("sexsi2v2CreateForm");
+if (sexsi2v2CreateForm) {
+  sexsi2v2CreateForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = sexsi2v2CreateForm.querySelector("button[type='submit']");
+    const statusEl = document.getElementById("sexsi2v2Status");
+    button.disabled = true;
+    button.textContent = "CREATING TEAM...";
+    const { data, error } = await db.rpc("sexsi_2v2_create_team", {
+      p_team_name: document.getElementById("sexsi2v2TeamName").value.trim(),
+      p_partner_username: document.getElementById("sexsi2v2PartnerUsername").value.trim()
+    });
+    if (error) {
+      statusEl.textContent = "Team creation failed: " + error.message;
+    } else {
+      const messages = {
+        invitation_sent: "Team created. An invitation was sent to your teammate.",
+        registration_closed: "Registration is not open yet.",
+        full: "All 16 team places are taken.",
+        invalid_team_name: "Team name must contain 3–24 characters.",
+        captain_game_id_missing: "Add your Standoff 2 Game ID to your profile first.",
+        captain_discord_not_linked: "Link your Discord account first.",
+        partner_not_found: "No SEXSI player was found with that username.",
+        partner_game_id_missing: "Your teammate must add their Standoff 2 Game ID first.",
+        partner_discord_not_linked: "Your teammate must link their Discord account first.",
+        cannot_invite_self: "You cannot invite yourself.",
+        player_already_in_team: "You or your teammate already belong to an active team.",
+        team_name_or_membership_conflict: "Team name or player membership is already in use."
+      };
+      statusEl.textContent = messages[data?.status] || ("Team service response: " + (data?.status || "unknown"));
+      if (data?.status === "invitation_sent") sexsi2v2CreateForm.reset();
+    }
+    button.disabled = false;
+    button.textContent = "CREATE TEAM & SEND INVITATION";
+    await loadSexsi2v2Panel();
   });
 }
 
