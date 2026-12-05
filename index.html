@@ -12,7 +12,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="SEXSI TOURNAMENTS">
 <meta property="og:title" content="Standoff 2 Esports & Tournaments | SEXSI TOURNAMENTS">
-<meta property="og:description" content="SEXSI TOURNAMENTS is an esports platform for Standoff 2 tournaments. Compete in 1v1, 2v2 and 5v5 events, follow leaderboards, match results and tournament history.">
+<meta property="og:description" content="SEXSI TOURNAMENTS is an esports platform for Standoff 2 tournaments. Compete in team tournaments, follow leaderboards, match results and tournament history.">
 <meta property="og:url" content="https://sexsi-tournament.github.io/sexsi-tournaments/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="SEXSI TOURNAMENTS | Standoff 2 турнири">
@@ -1042,7 +1042,7 @@ header .player-menu-button .sexsi-en{
   let loadedUserId = null;
 
   async function updateBracketAccess(session){
-    // Турнирната схема вече е на самостоятелната страница bracket.html.
+    // Текущата отборна турнирна схема е на страницата 2v2-bracket.html.
     bracketSection.style.display = "none";
     bracketAccess.style.display = "none";
     loadedUserId = session && session.user ? session.user.id : null;
