@@ -368,7 +368,7 @@ Deno.serve(async (req: Request) => {
 
   return Response.json({
     success: true, action: messageId ? "updated" : "created",
-    message_id: body.id, live: live.length, upcoming: upcoming.length, completed: completed.length,
+    message_id: body.id, active_match_feed: "2v2_pending_bracket",
     signup: signupResult, leaderboard: leaderboardResult
   }, { headers: cors });
 });
