@@ -45,7 +45,6 @@
     ["community.html","COMMUNITY"],
     ["tournaments.html","ACTIVE TOURNAMENTS"],
     ["matches.html","MY MATCHES"],
-    ["bracket.html","TOURNAMENT BRACKET"],
     ["messages.html","DIRECT MESSAGES"],
     ["news.html","NEWS"],
     ["recruitment.html","CAREERS"],
