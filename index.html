@@ -665,6 +665,10 @@ header .player-menu-button .sexsi-en{
 .live-board-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;color:#777;font-size:10px}
 .live-board-link{color:#ff777c;text-decoration:none;font-weight:900}.live-board-link:hover{color:#fff}
 @media(max-width:600px){.live-board{padding:28px 5% 12px}.live-board-shell{padding:18px 14px}.live-board-stats{gap:7px}.live-board-stat{padding:11px 9px}.live-board-stat strong{font-size:22px}.live-board-stat span{font-size:8px}.live-board-result{font-size:10px}}
+
+/* Homepage cleanup: the completed tournament card and its old live status board remain in the DOM for existing scripts, but are no longer displayed. */
+#featured-tournament,
+#liveTournamentBoard{display:none!important}
 </style>
   <link rel="stylesheet" href="elite.css?v=20261119-red6">
 </head>
