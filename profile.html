@@ -122,11 +122,17 @@ footer{padding:30px 7%;border-top:1px solid #292929;color:#777;font-size:12px}
     <p id="sexsi2v2Status" class="message" aria-live="polite">Checking tournament status...</p>
     <div id="sexsi2v2TeamDetails" style="margin-top:12px"></div>
     <form id="sexsi2v2CreateForm" style="display:none;margin-top:14px">
+      <h3>CREATE A TEAM</h3>
       <input id="sexsi2v2TeamName" type="text" minlength="3" maxlength="24" placeholder="Team name (3–24 characters)" required>
-      <input id="sexsi2v2PartnerUsername" type="text" minlength="3" maxlength="16" placeholder="Teammate's SEXSI username" required>
-      <p style="color:#aaa;font-size:13px;margin:6px 0 12px">Your teammate does not need Discord linked to receive the invitation. They must link Discord and add their Standoff 2 Game ID before accepting.</p>
-      <button type="submit">CREATE TEAM & SEND INVITATION</button>
+      <p style="color:#aaa;font-size:13px;margin:6px 0 12px">Create your team and share the generated code with your teammate.</p>
+      <button type="submit">CREATE TEAM</button>
       <p id="sexsi2v2CreateMessage" class="message" aria-live="polite" style="margin-top:10px"></p>
+    </form>
+    <form id="sexsi2v2JoinForm" style="display:none;margin-top:18px;padding-top:16px;border-top:1px solid #383033">
+      <h3>JOIN A TEAM</h3>
+      <input id="sexsi2v2JoinCode" type="text" minlength="6" maxlength="20" placeholder="Enter team code (e.g. SX2V2-A1B2C3D4)" required>
+      <button type="submit">JOIN TEAM</button>
+      <p id="sexsi2v2JoinMessage" class="message" aria-live="polite" style="margin-top:10px"></p>
     </form>
     <div id="sexsi2v2AdminControls" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid #383033">
       <strong>ADMINISTRATION</strong>
