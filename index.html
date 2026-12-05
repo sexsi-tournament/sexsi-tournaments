@@ -407,13 +407,7 @@ section{padding:60px 7%}
 .mode strong{font-size:38px;color:#fff;text-shadow:0 0 20px rgba(237,37,45,.35)}
 .mode p,.card p{color:#999;font-size:13px;line-height:1.6}
 .card h3{font-size:19px;position:relative}
-.status{color:#48d98a;font-size:11px;font-weight:bold;letter-spacing:1px}
-#bracketAccess,#bracketSection{
-  border:1px solid rgba(237,37,45,.3);border-radius:12px;
-  background:linear-gradient(120deg,#130b0c,#0a0a0a);
-  box-shadow:0 12px 40px rgba(0,0,0,.3),0 0 25px rgba(237,37,45,.08);
-}
-footer{
+.status{color:#48d98a;font-size:11px;font-weight:bold;letter-spacing:1px}footer{
   position:relative;z-index:2;padding:30px 7%;
   border-top:1px solid rgba(255,255,255,.08);
   color:#777;font-size:11px;letter-spacing:1px;
@@ -808,17 +802,8 @@ header .player-menu-button .sexsi-en{
 
 
 
-<section id="bracketAccess" style="display:none!important;padding:25px 15px;max-width:1100px;margin:auto;text-align:center">
-  <h2>🏆 ТУРНИРНА СХЕМА</h2>
-  <p style="color:#aaa">За да видиш турнирната схема, трябва да влезеш в профила си.</p>
-  <a class="btn" href="profile.html">ВЛЕЗ В ПРОФИЛА</a>
 </section>
 
-<section id="bracketSection" style="display:none!important;padding:25px 15px;max-width:1100px;margin:auto">
-  <h2 style="text-align:center">🏆 ТУРНИРНА СХЕМА</h2>
-  <div id="bracketContainer">
-    <p style="text-align:center;color:#aaa">Зареждане на турнирната схема...</p>
-  </div>
 </section>
 
 
@@ -835,10 +820,6 @@ header .player-menu-button .sexsi-en{
   const SUPABASE_URL = "https://fyxlwcoochsuzhqostpe.supabase.co";
   const SUPABASE_KEY = "sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP";
 
-  const statusElement = document.getElementById("registrationStatus");
-  const bracketSection = document.getElementById("bracketSection");
-  const bracketAccess = document.getElementById("bracketAccess");
-  const bracketContainer = document.getElementById("bracketContainer");
   const guestNav = document.getElementById("guestNav");
   const guestMenuButton = document.getElementById("guestMenuButton");
   const guestMenu = document.getElementById("guestMenu");
@@ -932,122 +913,6 @@ header .player-menu-button .sexsi-en{
     window.location.href = "profile.html";
   });
 
-  async function loadBracket(){
-    bracketContainer.textContent = "Зареждане на турнирната схема...";
-
-    try{
-      const {data,error} = await db.rpc("sexsi_get_bracket");
-
-      if(error){
-        bracketContainer.textContent =
-          "Грешка при зареждане на схемата: " + error.message;
-        console.error("Bracket error:",error.message);
-        return;
-      }
-
-      if(!data || data.length === 0){
-        bracketContainer.textContent =
-          "Турнирната схема все още не е създадена.";
-        return;
-      }
-
-      const {data:scheduleData,error:scheduleError} = await db.rpc("sexsi_get_public_match_schedules");
-      if(scheduleError){
-        console.error("Bracket schedules error:",scheduleError.message);
-      }else{
-        const schedules = new Map((Array.isArray(scheduleData)?scheduleData:[]).map(item=>[item.match_id,item.scheduled_at]));
-        data.forEach(match=>{match.scheduled_at=schedules.get(match.id)||null;});
-      }
-
-      const rounds = [
-        "Първи кръг (осминафинали)",
-        "Четвъртфинали",
-        "Полуфинали",
-        "Финал"
-      ];
-
-      bracketContainer.innerHTML = "";
-
-      rounds.forEach((roundName,index)=>{
-        const matches = data.filter(
-          match => Number(match.round_number) === index + 1
-        );
-
-        if(!matches.length) return;
-
-        const roundSection = document.createElement("div");
-        roundSection.style.cssText =
-          "margin:25px 0;padding:15px;background:#151515;border:1px solid #7d2529;border-radius:12px";
-
-        const heading = document.createElement("h3");
-        heading.textContent = roundName;
-        heading.style.color = "#ff454b";
-        roundSection.appendChild(heading);
-
-        matches.forEach(match=>{
-          const card = document.createElement("div");
-          card.style.cssText =
-            "padding:12px;margin:10px 0;background:#090909;border:1px solid #333;border-radius:8px";
-
-          const title = document.createElement("strong");
-          title.textContent = "Мач " + match.match_number;
-          card.appendChild(title);
-
-          const players = document.createElement("p");
-          players.textContent =
-            (match.player1_name || "Очаква се") +
-            " VS " +
-            (match.player2_name || "Очаква се");
-          card.appendChild(players);
-
-          const schedule = document.createElement("p");
-          schedule.style.cssText = "margin:7px 0;color:#e9bd59;font-size:13px;font-weight:bold";
-          schedule.textContent = match.scheduled_at
-            ? "📅 ДАТА И ЧАС: " + new Date(match.scheduled_at).toLocaleString("bg-BG", {timeZone:"Europe/Sofia",dateStyle:"long",timeStyle:"short"})
-            : "📅 ДАТА И ЧАС: Все още не е насрочен";
-          card.appendChild(schedule);
-
-          const score = document.createElement("p");
-          score.textContent =
-            (match.score_player1 ?? 0) + " : " +
-            (match.score_player2 ?? 0);
-          card.appendChild(score);
-
-          const status = document.createElement("small");
-          status.textContent =
-            match.status === "completed" ? "Завършен" :
-            match.status === "ongoing" ? "В ход" : "Предстои";
-          card.appendChild(status);
-
-          if(match.winner_name){
-            const winner = document.createElement("p");
-            winner.textContent = "🏆 Победител: " + match.winner_name;
-            winner.style.color = "#00d68f";
-            card.appendChild(winner);
-          }
-
-          roundSection.appendChild(card);
-        });
-
-        bracketContainer.appendChild(roundSection);
-      });
-
-    }catch(error){
-      bracketContainer.textContent =
-        "Възникна проблем: " + error.message;
-      console.error("Bracket loading error:",error);
-    }
-  }
-
-  let loadedUserId = null;
-
-  async function updateBracketAccess(session){
-    // Текущата отборна турнирна схема е на страницата 2v2-bracket.html.
-    bracketSection.style.display = "none";
-    bracketAccess.style.display = "none";
-    loadedUserId = session && session.user ? session.user.id : null;
-  }
-
   async function initializePage(){
     try{
       const {data,error} = await db.auth.getSession();
@@ -1060,7 +925,6 @@ header .player-menu-button .sexsi-en{
       }
 
       updatePlayerMenu(data.session);
-      await updateBracketAccess(data.session);
 
     }catch(error){
       console.error("Initialization error:",error);
@@ -1084,7 +948,7 @@ header .player-menu-button .sexsi-en{
 
   db.auth.onAuthStateChange((event,session)=>{
     updatePlayerMenu(session);
-    updateBracketAccess(session);
+
   });
 
 })();
