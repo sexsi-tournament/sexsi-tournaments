@@ -644,15 +644,15 @@ footer{
   <button class="menu-item active" data-view="dashboard">ОБЩ ПРЕГЛЕД</button>
   <button class="menu-item" data-view="registrations">РЕГИСТРАЦИИ</button>
   <button class="menu-item" data-view="2v2-teams">SEXSI 2V2 · ОТБОРИ</button>
-  <button class="menu-item" data-view="emails">ИМЕЙЛИ КЪМ ИГРАЧИ</button>
+  <button class="menu-item" data-view="emails" hidden>ИМЕЙЛИ КЪМ ИГРАЧИ</button>
   <button class="menu-item" data-view="discord">DISCORD АКАУНТИ</button>
   <a class="menu-item" href="recruitment-admin.html" style="display:block;text-decoration:none">КАНДИДАТУРИ</a>
   <a class="menu-item" href="messages.html" style="display:block;text-decoration:none">СЪОБЩЕНИЯ</a>
   <button class="menu-item" data-view="moderator-reports">СИГНАЛИ ОТ МОДЕРАТОРИ</button>
   <button class="menu-item" data-view="players">ВСИЧКИ ИГРАЧИ</button>
   <button class="menu-item" data-view="player-management">УПРАВЛЕНИЕ НА ИГРАЧИ</button>
-  <button class="menu-item" data-view="matches">ТУРНИРНА СХЕМА</button>
-  <button class="menu-item" data-view="rewards">НАГРАДИ И ИЗПЛАЩАНИЯ</button>
+  <button class="menu-item" data-view="matches" hidden>ТУРНИРНА СХЕМА</button>
+  <button class="menu-item" data-view="rewards" hidden>НАГРАДИ И ИЗПЛАЩАНИЯ</button>
   <button class="menu-item" data-view="analytics">АНАЛИЗИ И ПОСЕЩЕНИЯ</button>
   <button class="menu-item" data-view="news">НОВИНИ</button>
   <button class="menu-item" data-view="admin-management" data-owner-only hidden>УПРАВЛЕНИЕ НА АДМИНИСТРАТОРИ</button>
@@ -717,7 +717,7 @@ footer{
       </button>
 
       <button class="dashboard-action" data-open-view="2v2-teams"><strong>SEXSI 2V2 · ОТБОРИ</strong><span>Преглед на отборите, двамата играчи, Discord свързването и статуса на регистрацията.</span></button>
-      <button class="dashboard-action" data-open-view="emails">
+      <button class="dashboard-action" data-open-view="emails" hidden>
         <strong>ИМЕЙЛИ КЪМ ИГРАЧИ</strong>
         <span>Състави съобщение и го изпрати директно до всички участници в SEXSI 1V1 CUP #001.</span>
       </button>
@@ -739,11 +739,11 @@ footer{
         <span>Редактиране на GAME ID и блокиране на профили.</span>
       </button>
 
-      <button class="dashboard-action" data-open-view="matches">
+      <button class="dashboard-action" data-open-view="matches" hidden>
         <strong>ТУРНИРНА СХЕМА</strong>
         <span>Преглед на двубоите и резултатите.</span>
       </button>
-      <button class="dashboard-action" data-open-view="rewards"><strong>НАГРАДИ И ИЗПЛАЩАНИЯ</strong><span>Регистър, доказателства и потвърждения от победителите.</span></button>
+      <button class="dashboard-action" data-open-view="rewards" hidden><strong>НАГРАДИ И ИЗПЛАЩАНИЯ</strong><span>Регистър, доказателства и потвърждения от победителите.</span></button>
       <button class="dashboard-action" data-open-view="analytics">
         <strong>АНАЛИЗИ И ПОСЕЩЕНИЯ</strong>
         <span>Статистика за посещенията на сайта.</span>
@@ -906,7 +906,7 @@ footer{
     </div>
   </section>
 
-  <section class="admin-view" id="emailsPanel">
+  <section class="admin-view" id="emailsPanel" hidden>
     <button class="secondary-button back-dashboard">← НАЗАД</button>
     <div class="section-title">ИМЕЙЛИ КЪМ УЧАСТНИЦИТЕ</div>
     <p class="section-description">Изпращане на едно и също съобщение до всички записани участници в SEXSI 1V1 CUP #001. Получателите се определят автоматично от регистрациите на турнира.</p>
@@ -999,7 +999,7 @@ footer{
       </div>
     </div>
   </section>
-  <section class="admin-view" id="matchesPanel">
+  <section class="admin-view" id="matchesPanel" hidden>
     <button class="secondary-button back-dashboard">← НАЗАД</button>
 
     <div class="section-title">ТУРНИРНА СХЕМА</div>
@@ -1023,7 +1023,7 @@ footer{
     </div>
   </section>
 
-  <section class="admin-view" id="rewardsPanel">
+  <section class="admin-view" id="rewardsPanel" hidden>
     <button class="secondary-button back-dashboard">← НАЗАД</button>
     <div class="section-title">НАГРАДИ И ИЗПЛАЩАНИЯ</div>
     <p class="section-description">Управление на шампионската награда от 5000 Gold за SEXSI 1V1 CUP #001.</p>
@@ -3331,52 +3331,6 @@ document.getElementById("newsCancelEdit").addEventListener("click",resetNewsForm
 document.getElementById("newsRefreshButton").addEventListener("click",loadAdminNews);
 
 
-
-/* DISCORD TOURNAMENT ANNOUNCEMENT */
-const discordPublishWrap=document.createElement("section");
-discordPublishWrap.style.cssText="margin:20px auto;padding:18px;background:#171717;border:1px solid #ed252d;border-radius:10px;max-width:1200px;width:94%;";
-const discordPublishTitle=document.createElement("h3");
-discordPublishTitle.textContent="DISCORD · SEXSI 1V1 CUP #001";
-discordPublishTitle.style.cssText="margin:0 0 8px;font-size:16px;color:#fff;";
-const discordPublishInfo=document.createElement("p");
-discordPublishInfo.textContent="Публикува официалната информация и бутоните към сайта и турнирната схема в канала 🏆・турнири.";
-discordPublishInfo.style.cssText="color:#aaa;font-size:13px;margin:0 0 14px;";
-const discordPublishButton=document.createElement("button");
-discordPublishButton.type="button";
-discordPublishButton.textContent="ПУБЛИКУВАЙ В DISCORD";
-discordPublishButton.style.cssText="background:#ed252d;color:#fff;border:0;border-radius:7px;padding:13px 18px;font-weight:900;cursor:pointer;";
-const discordPublishStatus=document.createElement("p");
-discordPublishStatus.style.cssText="margin:12px 0 0;color:#aaa;font-size:13px;";
-discordPublishButton.addEventListener("click",async()=>{
-  discordPublishButton.disabled=true;
-  discordPublishButton.textContent="ПУБЛИКУВАНЕ...";
-  discordPublishStatus.textContent="Проверка на администраторския достъп...";
-  try{
-    const {data,error}=await db.auth.getSession();
-    if(error||!data.session)throw new Error("Сесията е изтекла. Влез отново.");
-    const response=await fetch("https://fyxlwcoochsuzhqostpe.supabase.co/functions/v1/discord-tournament-post",{
-      method:"POST",
-      headers:{
-        "Authorization":"Bearer "+data.session.access_token,
-        "apikey":"sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP",
-        "Content-Type":"application/json"
-      },
-      body:"{}"
-    });
-    const result=await response.json();
-    if(!response.ok||!result.success)throw new Error(result.error||"Discord не потвърди публикацията.");
-    discordPublishStatus.textContent="УСПЕШНО ПУБЛИКУВАНО · "+result.participants+"/16 участници · ID: "+result.message_id;
-    discordPublishStatus.style.color="#65e69a";
-    discordPublishButton.textContent="ПУБЛИКУВАНО";
-  }catch(error){
-    discordPublishStatus.textContent="Грешка: "+(error.message||"Неуспешна публикация");
-    discordPublishStatus.style.color="#ff6268";
-    discordPublishButton.disabled=false;
-    discordPublishButton.textContent="ОПИТАЙ ОТНОВО";
-  }
-});
-discordPublishWrap.append(discordPublishTitle,discordPublishInfo,discordPublishButton,discordPublishStatus);
-document.querySelector("main")?.prepend(discordPublishWrap);
 
 checkAdminAccess();
 
