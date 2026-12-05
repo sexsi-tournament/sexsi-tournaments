@@ -857,7 +857,7 @@ window.sexsiRegisterForFutureTournament = async function(tournamentId, button, m
       deadline_passed: "Крайният срок за записване е изтекъл.",
       full: "Всички места за този турнир са заети.",
       not_logged_in: "Първо влез в SEXSI профила си.",
-      legacy_tournament: "Този турнир използва отделната регистрация за CUP #001."
+      legacy_tournament: "Този турнир използва отделен процес за регистрация."
     };
     show(messages[data] || "Регистрацията не беше потвърдена. Опитай отново.");
 
