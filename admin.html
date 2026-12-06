@@ -848,7 +848,18 @@ footer{
   <section class="admin-view" id="rewardsPanel">
     <button class="secondary-button back-dashboard">← НАЗАД</button>
     <div class="section-title">НАГРАДИ И ИЗПЛАЩАНИЯ</div>
-    <p class="section-description">Първо изпрати наградата в играта. След това качи снимка на превода и отбележи изплащането като изпратено.</p>
+    <p class="section-description">След приключване на турнир създай записите за наградите. След това изпрати Gold в играта и качи доказателство за всяко изплащане.</p>
+    <div class="panel" style="margin-bottom:18px">
+      <h3>СЪЗДАВАНЕ НА НАГРАДА</h3>
+      <p class="section-description">Избери приключил 1V1 турнир. Победителят и Game ID се вземат автоматично от финалния мач.</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <select id="createRewardTournamentSelect" class="admin-input" style="min-width:220px;flex:1">
+          <option value="">ЗАРЕЖДАНЕ НА ТУРНИРИТЕ...</option>
+        </select>
+        <button class="primary-button" id="createRewardButton" type="button" disabled>СЪЗДАЙ НАГРАДА</button>
+      </div>
+      <p class="message" id="createRewardMessage">Наградите се създават след приключване и потвърждаване на финалния мач.</p>
+    </div>
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <h3>РЕГИСТЪР НА НАГРАДИТЕ</h3>
@@ -1189,7 +1200,53 @@ function applyAdminPermissions(access){
   if(authUsersCard) authUsersCard.hidden = !isOwner;
 }
 
+async function loadRewardTournamentOptions(){
+  const select=document.getElementById("createRewardTournamentSelect");
+  const button=document.getElementById("createRewardButton");
+  const message=document.getElementById("createRewardMessage");
+  if(!select||!button||!message)return;
+  select.replaceChildren();
+  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="ИЗБЕРИ ПРИКЛЮЧИЛ ТУРНИР";select.appendChild(placeholder);
+  button.disabled=true;
+  const {data,error}=await db.rpc("sexsi_admin_reward_tournaments");
+  if(error){message.textContent="Грешка при зареждане на турнирите: "+error.message;return;}
+  const rows=Array.isArray(data)?data:[];
+  const eligible=rows.filter(t=>t.status==="completed"&&t.game_mode==="1v1"&&!t.has_rewards);
+  eligible.forEach(t=>{
+    const option=document.createElement("option");option.value=t.id;
+    option.textContent=(t.name||t.tournament_code)+" · "+(t.prize_first||5000)+" "+(t.prize_currency||"Gold");
+    select.appendChild(option);
+  });
+  const teamPending=rows.filter(t=>t.status==="completed"&&Number(t.team_size||1)>1&&!t.has_rewards).length;
+  if(!eligible.length){
+    placeholder.textContent="НЯМА ПРИКЛЮЧИЛ ТУРНИР ЗА НАГРАДА";
+    message.textContent=teamPending
+      ?"Има приключили отборни турнири, но автоматичното разпределяне на наградите за всички членове още се разработва."
+      :"Когато приключи 1V1 турнирът и финалният резултат бъде записан, той ще се появи тук.";
+  }else{
+    message.textContent="Налични турнири за създаване на награда: "+eligible.length+".";
+  }
+  select.onchange=()=>{button.disabled=!select.value;};
+}
+async function createAdminReward(){
+  const select=document.getElementById("createRewardTournamentSelect");
+  const button=document.getElementById("createRewardButton");
+  const message=document.getElementById("createRewardMessage");
+  if(!select?.value)return;
+  const selected=select.options[select.selectedIndex]?.textContent||"този турнир";
+  if(!confirm("Създаване на награда за "+selected+"? Победителят и сумата ще бъдат взети от резултатите и настройките на турнира."))return;
+  button.disabled=true;message.textContent="Създаване на наградата...";
+  const {error}=await db.rpc("sexsi_admin_create_reward",{p_tournament_id:select.value});
+  if(error){message.textContent="Неуспешно създаване: "+error.message;button.disabled=false;return;}
+  message.textContent="Наградата е създадена. Вече можеш да я изплатиш от регистъра по-долу.";
+  await loadAdminRewards();
+  await loadRewardTournamentOptions();
+}
+const createRewardButton=document.getElementById("createRewardButton");
+if(createRewardButton)createRewardButton.addEventListener("click",createAdminReward);
+
 async function loadAdminRewards(){
+  await loadRewardTournamentOptions();
   const message=document.getElementById("adminRewardsMessage");
   const list=document.getElementById("adminRewardsList");
   if(!message||!list)return;
