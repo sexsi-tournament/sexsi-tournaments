@@ -850,8 +850,19 @@ footer{
     <div class="section-title">НАГРАДИ И ИЗПЛАЩАНИЯ</div>
     <p class="section-description">След приключване на турнир създай записите за наградите. След това изпрати Gold в играта и качи доказателство за всяко изплащане.</p>
     <div class="panel" style="margin-bottom:18px">
+      <h3>ОТБОРНА СХЕМА И РЕЗУЛТАТИ</h3>
+      <p class="section-description">Избери отборен турнир. Схемата се генерира от потвърдените отбори. При записване на резултат въведи убийствата и смъртните случаи на всеки играч.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <select id="teamBracketTournamentSelect" class="admin-input" style="min-width:220px;flex:1"><option value="">ЗАРЕЖДАНЕ...</option></select>
+        <button class="primary-button" id="generateTeamBracketButton" type="button" disabled>ГЕНЕРИРАЙ СХЕМА</button>
+        <button class="secondary-button" id="refreshTeamBracketButton" type="button">ОБНОВИ</button>
+      </div>
+      <p class="message" id="teamBracketMessage">Избери отборен турнир.</p>
+      <div id="teamBracketMatches" style="display:grid;gap:14px"></div>
+    </div>
+    <div class="panel" style="margin-bottom:18px">
       <h3>СЪЗДАВАНЕ НА НАГРАДА</h3>
-      <p class="section-description">Системата открива приключилите турнири. Победителите, Game ID-тата и сумите се вземат автоматично от финалния резултат и настройките.</p>
+      <p class="section-description">Системата взема резултата от финала и Game ID-тата от регистрациите. При 2V2 награждава само двамата от победилия отбор: 2 000 Gold за най-добрия K/D и 1 000 Gold за втория.</p>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <select id="createRewardTournamentSelect" class="admin-input" style="min-width:220px;flex:1">
           <option value="">ЗАРЕЖДАНЕ НА ТУРНИРИТЕ...</option>
@@ -871,7 +882,7 @@ footer{
         <tbody id="adminRewardsList"></tbody>
       </table></div>
     </div>
-    <p class="message">Бележка: текущият регистър съдържа индивидуалните награди от стария турнир. При отборните турнири наградният фонд за всяко място се разпределя автоматично поравно между потвърдените членове на отбора.</p>
+    <p class="message">Правило за 2V2: само победилият отбор получава награди. Най-добрият играч по общ K/D получава 2 000 Gold, а вторият играч от същия отбор получава 1 000 Gold. Загубилият отбор получава 0 Gold.</p>
   </section>
 
   <section class="admin-view" id="discordPanel">
@@ -1200,6 +1211,82 @@ function applyAdminPermissions(access){
   if(authUsersCard) authUsersCard.hidden = !isOwner;
 }
 
+async function loadTeamBracketTournamentOptions(){
+ const select=document.getElementById("teamBracketTournamentSelect");
+ const generate=document.getElementById("generateTeamBracketButton");
+ if(!select||!generate)return;
+ const {data,error}=await db.rpc("sexsi_admin_list_tournaments");
+ if(error){document.getElementById("teamBracketMessage").textContent="Грешка: "+error.message;return;}
+ const rows=Array.isArray(data)?data:[];
+ const eligible=rows.filter(t=>Number(t.team_size)>1 && !["completed","cancelled"].includes(t.status));
+ select.replaceChildren();
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="ИЗБЕРИ ОТБОРЕН ТУРНИР";select.appendChild(placeholder);
+ eligible.forEach(t=>{const o=document.createElement("option");o.value=t.id;o.textContent=t.name+" · "+String(t.game_mode||"").toUpperCase()+" · "+t.status;select.appendChild(o);});
+ generate.disabled=!select.value;
+ select.onchange=()=>{generate.disabled=!select.value;loadTeamBracketMatches();};
+ if(!eligible.length)document.getElementById("teamBracketMessage").textContent="Няма активни отборни турнири.";
+}
+async function loadTeamBracketMatches(){
+ const select=document.getElementById("teamBracketTournamentSelect"),root=document.getElementById("teamBracketMatches"),msg=document.getElementById("teamBracketMessage");
+ if(!select?.value||!root)return;
+ root.replaceChildren();msg.textContent="Зареждане на отборната схема...";
+ const {data,error}=await db.rpc("sexsi_get_public_team_bracket",{p_tournament_id:select.value});
+ if(error){msg.textContent="Грешка: "+error.message;return;}
+ const matches=Array.isArray(data)?data:[];
+ if(!matches.length){msg.textContent="Схемата още не е генерирана. Генерирай я след като всички отбори са потвърдени.";return;}
+ msg.textContent="Мачове в схемата: "+matches.length+" · Завършени: "+matches.filter(m=>m.status==="completed").length;
+ matches.forEach(m=>{
+  const card=document.createElement("div");card.className="panel";card.style.margin="0";
+  const heading=document.createElement("h3");heading.textContent="КРЪГ "+m.round_number+" · МАЧ "+m.match_number;card.appendChild(heading);
+  const teams=[{id:m.team1_id,name:m.team1_name,players:m.team1_players||[]},{id:m.team2_id,name:m.team2_name,players:m.team2_players||[]}];
+  if(!teams[0].id||!teams[1].id){const p=document.createElement("p");p.textContent="Очаква победител от предходния кръг.";card.appendChild(p);root.appendChild(card);return;}
+  const status=document.createElement("p");status.textContent=m.status==="completed"?"ЗАВЪРШЕН · "+m.score_team1+":"+m.score_team2:"ЧАКА РЕЗУЛТАТ";card.appendChild(status);
+  if(m.status!=="completed"){
+   const form=document.createElement("form");form.style.display="grid";form.style.gap="10px";
+   const scoreRow=document.createElement("div");scoreRow.style.display="grid";scoreRow.style.gridTemplateColumns="1fr 1fr";scoreRow.style.gap="8px";
+   const score1=document.createElement("input");score1.type="number";score1.min="0";score1.required=true;score1.placeholder=teams[0].name+" · резултат";score1.className="admin-input";
+   const score2=document.createElement("input");score2.type="number";score2.min="0";score2.required=true;score2.placeholder=teams[1].name+" · резултат";score2.className="admin-input";
+   scoreRow.append(score1,score2);form.appendChild(scoreRow);
+   const winner=document.createElement("select");winner.className="admin-input";winner.required=true;
+   [[teams[0].id,teams[0].name],[teams[1].id,teams[1].name]].forEach(([id,name])=>{const o=document.createElement("option");o.value=id;o.textContent="ПОБЕДИТЕЛ: "+name;winner.appendChild(o);});form.appendChild(winner);
+   const stats=[];
+   teams.forEach(team=>{
+    const group=document.createElement("div");group.style.border="1px solid #333";group.style.padding="10px";group.style.borderRadius="6px";
+    const title=document.createElement("strong");title.textContent=team.name;group.appendChild(title);
+    team.players.forEach(player=>{
+     const row=document.createElement("div");row.style.display="grid";row.style.gridTemplateColumns="minmax(100px,1fr) 75px 75px";row.style.gap="6px";row.style.alignItems="center";row.style.marginTop="8px";
+     const name=document.createElement("span");name.textContent=player.username+" · "+player.game_id;name.style.fontSize="12px";
+     const kills=document.createElement("input");kills.type="number";kills.min="0";kills.required=true;kills.placeholder="Kills";kills.className="admin-input";
+     const deaths=document.createElement("input");deaths.type="number";deaths.min="0";deaths.required=true;deaths.placeholder="Deaths";deaths.className="admin-input";
+     row.append(name,kills,deaths);group.appendChild(row);stats.push({player_id:player.player_id,kills,deaths});
+    });
+    form.appendChild(group);
+   });
+   const save=document.createElement("button");save.type="submit";save.className="primary-button";save.textContent="ЗАПИШИ РЕЗУЛТАТА И K/D";form.appendChild(save);
+   form.addEventListener("submit",async ev=>{
+    ev.preventDefault();save.disabled=true;
+    const player_stats=stats.map(x=>({player_id:x.player_id,kills:Number(x.kills.value),deaths:Number(x.deaths.value)}));
+    const {error}=await db.rpc("sexsi_admin_submit_team_match_result",{p_match_id:m.id,p_winner_team_id:winner.value,p_score_team1:Number(score1.value),p_score_team2:Number(score2.value),p_player_stats:player_stats});
+    if(error){msg.textContent="Грешка при записване: "+error.message;save.disabled=false;return;}
+    msg.textContent="Резултатът и индивидуалните K/D са записани.";
+    await loadTeamBracketMatches();
+   });
+   card.appendChild(form);
+  }
+  root.appendChild(card);
+ });
+}
+document.getElementById("generateTeamBracketButton")?.addEventListener("click",async()=>{
+ const id=document.getElementById("teamBracketTournamentSelect")?.value;if(!id)return;
+ const button=document.getElementById("generateTeamBracketButton"),msg=document.getElementById("teamBracketMessage");
+ if(!confirm("Да генерирам ли отборната схема от всички потвърдени отбори?"))return;
+ button.disabled=true;msg.textContent="Генериране на схемата...";
+ const {data,error}=await db.rpc("sexsi_admin_generate_team_bracket",{p_tournament_id:id});
+ if(error){msg.textContent="Грешка: "+error.message;button.disabled=false;return;}
+ msg.textContent="Схемата е генерирана: "+data.teams+" отбора, "+data.rounds+" кръга, "+data.matches+" мача.";
+ await loadTeamBracketMatches();
+});
+document.getElementById("refreshTeamBracketButton")?.addEventListener("click",loadTeamBracketMatches);
 async function loadRewardTournamentOptions(){
   const select=document.getElementById("createRewardTournamentSelect");
   const button=document.getElementById("createRewardButton");
