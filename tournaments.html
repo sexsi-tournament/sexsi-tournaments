@@ -115,7 +115,7 @@ const tournamentSupabase = window.supabase.createClient(
     }
     tournaments.forEach(t=>{
       const card=document.createElement("article");card.className="card";
-      const registrationOpen=t.registration_open===true && t.status==="upcoming";
+      const registrationOpen=t.registration_open===true && t.status==="open";
       const badge=addText(card,"div",registrationOpen?"● REGISTRATION OPEN":t.status==="live"?"● LIVE":"● REGISTRATION CLOSED");
       badge.className="status";
       badge.style.color=registrationOpen?"#48d98a":t.status==="live"?"#f0b34a":"#999";
