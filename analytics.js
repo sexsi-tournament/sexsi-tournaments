@@ -12,9 +12,9 @@
     const banner = document.createElement("aside");
     banner.id = "sexsiAnalyticsConsent";
     banner.setAttribute("role", "dialog");
-    banner.setAttribute("aria-label", "Настройки за статистика");
+    banner.setAttribute("aria-label", "Analytics settings");
     banner.style.cssText = "position:fixed;z-index:100000;left:16px;right:16px;bottom:16px;max-width:760px;margin:auto;padding:16px;background:#141416;color:#fff;border:1px solid #633034;border-radius:10px;box-shadow:0 12px 40px #000b;font:13px/1.55 Arial,sans-serif";
-    banner.innerHTML = '<div style="font-weight:800;margin-bottom:5px">Статистика на посещенията</div><div style="color:#bbb">Използваме анонимен идентификатор, за да броим посещенията и активността по страниците. Статистиката не е необходима за работата на сайта и се включва само с твоето съгласие. <a href="privacy.html" style="color:#ff777c">Поверителност</a>.</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-consent="yes" style="background:#ed252d;color:white;border:0;border-radius:5px;padding:10px 14px;font-weight:800">ПРИЕМАМ</button><button type="button" data-consent="no" style="background:#252528;color:#ddd;border:1px solid #555;border-radius:5px;padding:10px 14px;font-weight:800">ОТКАЗВАМ</button></div>';
+    banner.innerHTML = '<div style="font-weight:800;margin-bottom:5px">Visit analytics</div><div style="color:#bbb">We use an anonymous identifier to count visits and page activity. Analytics is not required for the website to work and is enabled only with your consent. <a href="privacy.html" style="color:#ff777c">Privacy</a>.</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-consent="yes" style="background:#ed252d;color:white;border:0;border-radius:5px;padding:10px 14px;font-weight:800">ACCEPT</button><button type="button" data-consent="no" style="background:#252528;color:#ddd;border:1px solid #555;border-radius:5px;padding:10px 14px;font-weight:800">DECLINE</button></div>';
     banner.addEventListener("click", function (event) {
       const button = event.target.closest("button[data-consent]");
       if (!button) return;
