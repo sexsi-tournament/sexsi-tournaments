@@ -86,10 +86,12 @@ footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#66
   const {data,error}=await db.rpc("sexsi_2v2_get_public_status");
   if(error) throw error;
   const count=Number(data?.teams_count)||0,max=Number(data?.max_teams)||16;
+  const confirmed=Number(data?.ready_teams_count)||0;
+  const awaiting=Number(data?.pending_invite_teams_count)||0;
   const open=data?.registration_open===true && count<max;
   countEl.textContent=count;document.getElementById("slotsCount").textContent=max;
   progress.style.width=Math.min(100,count/max*100)+"%";
-  progressText.textContent=count+" of "+max+" teams registered · "+Math.max(0,max-count)+" slots available";
+  progressText.textContent=count+" of "+max+" team slots reserved · "+confirmed+" confirmed · "+awaiting+" awaiting teammate · "+Math.max(0,max-count)+" slots available";
   status.className=open?"open":(count>=max?"":"closed");
   status.textContent=open?"● REGISTRATION IS OPEN":(count>=max?"● ALL SLOTS ARE FULL":"● REGISTRATION PAUSED");
   const {data:events,error:eventError}=await db.rpc("sexsi_get_public_tournaments");
@@ -133,6 +135,6 @@ footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#66
  }
 })();
 </script>
-<script src="bilingual.js?v=11"></script>
+<script src="bilingual.js?v=12"></script>
 </body>
 </html>
