@@ -123,7 +123,7 @@ async function loadPlayerXP() {
     levelCard.style.setProperty("border", "2px solid " + style[3], "important");
     levelCard.style.setProperty("box-shadow", "0 0 30px " + style[1] + ",inset 5px 0 0 " + style[3], "important");
   }
-  totalElement.textContent = totalXP.toLocaleString("bg-BG") + " XP";
+  totalElement.textContent = totalXP.toLocaleString("en-GB") + " XP";
   progressElement.style.width = progress + "%";
 
   if (nextRankXP === null || nextRankXP === undefined) {
@@ -131,10 +131,10 @@ async function loadPlayerXP() {
     remainingElement.textContent = "Достигнат е ранг LEGEND";
   } else {
     progressText.textContent =
-      totalXP.toLocaleString("bg-BG") + " / " +
-      Number(nextRankXP).toLocaleString("bg-BG") + " XP";
+      totalXP.toLocaleString("en-GB") + " / " +
+      Number(nextRankXP).toLocaleString("en-GB") + " XP";
     remainingElement.textContent =
-      xpRemaining.toLocaleString("bg-BG") + " XP до " +
+      xpRemaining.toLocaleString("en-GB") + " XP до " +
       (nextRankNames[rank] || "СЛЕДВАЩИЯ РАНГ");
   }
 
@@ -171,14 +171,14 @@ async function loadMyRewardPayouts(userId){
     const title=document.createElement("strong");
     title.textContent="TOURNAMENT REWARD";
     const amount=document.createElement("p");
-    amount.textContent=Number(item.reward_amount).toLocaleString("bg-BG")+" "+item.reward_currency;
+    amount.textContent=Number(item.reward_amount).toLocaleString("en-GB")+" "+item.reward_currency;
 
     const status=document.createElement("p");
     if(item.reward_status==="confirmed"){
-      status.textContent="ПОЛУЧАВАНЕТО Е ПОТВЪРДЕНО"+(item.confirmed_at?" · "+new Date(item.confirmed_at).toLocaleString("bg-BG"):"");
+      status.textContent="ПОЛУЧАВАНЕТО Е ПОТВЪРДЕНО"+(item.confirmed_at?" · "+new Date(item.confirmed_at).toLocaleString("en-GB"):"");
       status.style.color="#65e69a";
     }else if(item.reward_status==="sent"){
-      status.textContent="НАГРАДАТА Е ИЗПРАТЕНА"+(item.sent_at?" · "+new Date(item.sent_at).toLocaleString("bg-BG"):"");
+      status.textContent="НАГРАДАТА Е ИЗПРАТЕНА"+(item.sent_at?" · "+new Date(item.sent_at).toLocaleString("en-GB"):"");
       status.style.color="#e9bd59";
     }else{
       status.textContent="НАГРАДАТА ОЧАКВА ИЗПЛАЩАНЕ";
@@ -208,7 +208,7 @@ async function loadMyRewardPayouts(userId){
       button.type="button";
       button.textContent="ПОТВЪРДИ ПОЛУЧАВАНЕТО";
       button.addEventListener("click",async()=>{
-        if(!confirm("Потвърждаваш ли, че получи "+Number(item.reward_amount).toLocaleString("bg-BG")+" "+item.reward_currency+"?"))return;
+        if(!confirm("Потвърждаваш ли, че получи "+Number(item.reward_amount).toLocaleString("en-GB")+" "+item.reward_currency+"?"))return;
         button.disabled=true;
         button.textContent="ПОТВЪРЖДАВАНЕ...";
         const {error:confirmError}=await db.rpc("sexsi_confirm_reward",{
