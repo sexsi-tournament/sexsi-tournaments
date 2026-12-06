@@ -839,7 +839,7 @@ footer{
       </div>
       <p class="message" id="adminTournamentsMessage">Зареждане...</p>
       <div class="table-wrap"><table style="min-width:760px">
-        <thead><tr><th>ТУРНИР</th><th>КОД</th><th>ФОРМАТ</th><th>УЧАСТИЕ</th><th>СТАТУС</th><th>РЕГИСТРАЦИЯ</th><th>СЪЗДАДЕН</th></tr></thead>
+        <thead><tr><th>ТУРНИР</th><th>КОД</th><th>ФОРМАТ</th><th>УЧАСТИЕ</th><th>СТАТУС</th><th>РЕГИСТРАЦИЯ</th><th>СЪЗДАДЕН</th><th>ДЕЙСТВИЯ</th></tr></thead>
         <tbody id="adminTournamentsList"></tbody>
       </table></div>
     </div>
@@ -1254,10 +1254,24 @@ async function loadAdminTournaments(){
   const rows=Array.isArray(data)?data:[];
   message.textContent="Общо турнири: "+rows.length;
   list.replaceChildren();
-  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="Няма създадени турнири.";tr.appendChild(td);list.appendChild(tr);return;}
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent="Няма създадени турнири.";tr.appendChild(td);list.appendChild(tr);return;}
   rows.forEach(t=>{
     const tr=document.createElement("tr");
     [t.name||"—",t.tournament_code||"—",(t.game_mode||"—").toUpperCase()+" · "+(t.tournament_format||"BO1"),t.entry_type==="paid"?"Платено":"Безплатно",t.status||"—",t.registration_open?"ОТВОРЕНА":"ЗАТВОРЕНА",t.created_at?new Date(t.created_at).toLocaleDateString():"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+    const action=document.createElement("td");
+    if(t.status==="upcoming"){
+      const toggle=document.createElement("button");toggle.type="button";toggle.className=t.registration_open?"secondary-button":"primary-button";toggle.textContent=t.registration_open?"ЗАТВОРИ":"ОТВОРИ";
+      toggle.addEventListener("click",async()=>{
+        toggle.disabled=true;message.textContent="Запазване на регистрацията...";
+        const {error}=await db.rpc("sexsi_admin_set_tournament_registration",{p_tournament_id:t.id,p_open:!t.registration_open});
+        if(error){message.textContent="Грешка: "+error.message;toggle.disabled=false;return;}
+        await loadAdminTournaments();
+      });
+      action.appendChild(toggle);
+    }else{
+      action.textContent="—";
+    }
+    tr.appendChild(action);
     list.appendChild(tr);
   });
 }
