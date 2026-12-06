@@ -103,7 +103,7 @@ function renderApps(){
   const title=node("h3","",app.sexsi_recruitment_positions?.title||"Позиция");
   top.append(title,node("span","status",labels[app.status]||app.status));card.append(top);
   const applicantName=applicationProfileMap[app.applicant_id];
-  card.append(node("p","",(applicantName?"Потребител: "+applicantName:"Discord ID: "+app.discord_user_id)+" · Подадена: "+new Date(app.submitted_at).toLocaleString("bg-BG")));
+  card.append(node("p","",(applicantName?"Потребител: "+applicantName:"Discord ID: "+app.discord_user_id)+" · Подадена: "+new Date(app.submitted_at).toLocaleString("en-GB")));
   card.append(node("h4","","Опит и умения"),node("p","",app.experience),node("h4","","Мотивация"),node("p","",app.motivation),node("h4","","Наличност"),node("p","",app.availability));
   if(app.portfolio_url){const link=node("a","","Отвори портфолио");link.href=app.portfolio_url;link.target="_blank";link.rel="noopener noreferrer";link.style.color="#ff6268";card.append(link);}
   const select=node("select");Object.entries(labels).forEach(([v,l])=>{const o=node("option","",l);o.value=v;select.append(o);});select.value=app.status;
@@ -157,7 +157,7 @@ async function showNotes(app,root,btn){
  btn.disabled=false;root.replaceChildren();
  if(error){root.append(node("p","muted","Грешка при зареждане на бележките."));return;}
  if(!data.length){root.append(node("p","muted","Няма вътрешни бележки."));return;}
- data.forEach(n=>root.append(node("div","note",new Date(n.created_at).toLocaleString("bg-BG")+" · "+n.note)));
+ data.forEach(n=>root.append(node("div","note",new Date(n.created_at).toLocaleString("en-GB")+" · "+n.note)));
 }
 function renderStaff(rows,profileMap={}){
  const root=$("staffList");root.replaceChildren();
@@ -168,7 +168,7 @@ function renderStaff(rows,profileMap={}){
   top.append(node("strong","",person.role_title||"SEXSI Staff"),node("span","status",({active:"АКТИВЕН",on_leave:"В ОТПУСК",inactive:"НЕАКТИВЕН",removed:"ОСВОБОДЕН"})[person.status]||person.status));
   card.append(top);
   const username=profileMap[person.user_id];
-  card.append(node("p","muted","Потребител: "+(username||"Няма зададено име")+" · Назначен: "+new Date(person.appointed_at).toLocaleDateString("bg-BG")));
+  card.append(node("p","muted","Потребител: "+(username||"Няма зададено име")+" · Назначен: "+new Date(person.appointed_at).toLocaleDateString("en-GB")));
   const roleLabel=node("label","","ДЛЪЖНОСТ / РОЛЯ");
   const role=node("input");role.value=person.role_title||"";role.maxLength=100;role.placeholder="Напр. Moderator";
   const statusLabel=node("label","","СТАТУС");
@@ -191,5 +191,5 @@ function renderStaff(rows,profileMap={}){
 $("filterStatus").addEventListener("change",renderApps);$("filterPosition").addEventListener("change",renderApps);
 $("refresh").addEventListener("click",loadAll);init();
 })();
-</script><script src="site-nav.js?v=5"></script><script src="bilingual.js?v=12"></script>
+</script><script src="site-nav.js?v=5"></script><script src="bilingual.js?v=13"></script>
 </body></html>
