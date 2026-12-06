@@ -1331,6 +1331,7 @@ if(createRewardButton)createRewardButton.addEventListener("click",createAdminRew
 
 async function loadAdminRewards(){
   await loadRewardTournamentOptions();
+  await loadTeamBracketTournamentOptions();
   const message=document.getElementById("adminRewardsMessage");
   const list=document.getElementById("adminRewardsList");
   if(!message||!list)return;
