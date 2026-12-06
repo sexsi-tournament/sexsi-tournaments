@@ -1723,7 +1723,7 @@ async function loadModeratorReports(){
   const heading=document.createElement("div");heading.style.cssText="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px";
   const title=document.createElement("strong");title.textContent=(moderatorReportLabels[report.report_type]||report.report_type)+" · Мач #"+report.match_number+" · Кръг "+report.round_number;
   const status=document.createElement("span");status.textContent=moderatorReportStatuses[report.status]||report.status;status.style.cssText="color:#ff777c;font-size:12px;font-weight:900";heading.append(title,status);
-  const meta=document.createElement("p");meta.className="message";meta.textContent="Модератор: "+report.moderator_name+" · "+new Date(report.created_at).toLocaleString("bg-BG");
+  const meta=document.createElement("p");meta.className="message";meta.textContent="Модератор: "+report.moderator_name+" · "+new Date(report.created_at).toLocaleString("en-GB");
   const details=document.createElement("p");details.style.cssText="white-space:pre-wrap;line-height:1.6;margin:12px 0";details.textContent=report.details;
   const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px";
   const select=document.createElement("select");select.className="search-input";select.style.cssText="max-width:none;margin:0";
@@ -1739,7 +1739,7 @@ async function loadModeratorReports(){
    feedback.textContent="Промените са записани.";feedback.style.color="var(--green)";await loadModeratorReports();
   });
   controls.append(select,note,save);card.append(heading,meta,details,controls,feedback);
-  if(report.reviewed_by_name){const reviewer=document.createElement("p");reviewer.className="message";reviewer.textContent="Последна обработка: "+report.reviewed_by_name+(report.reviewed_at?" · "+new Date(report.reviewed_at).toLocaleString("bg-BG"):"");card.append(reviewer);}
+  if(report.reviewed_by_name){const reviewer=document.createElement("p");reviewer.className="message";reviewer.textContent="Последна обработка: "+report.reviewed_by_name+(report.reviewed_at?" · "+new Date(report.reviewed_at).toLocaleString("en-GB"):"");card.append(reviewer);}
   root.append(card);
  });
 }
@@ -1750,7 +1750,7 @@ document.getElementById("refreshModeratorReportsButton")?.addEventListener("clic
 function formatDiscordProfileDate(value){
   if(!value)return "—";
   const date=new Date(value);
-  return Number.isNaN(date.getTime())?"—":date.toLocaleString("bg-BG");
+  return Number.isNaN(date.getTime())?"—":date.toLocaleString("en-GB");
 }
 
 async function loadDiscordStats(){
@@ -1809,7 +1809,7 @@ document.getElementById("refreshDiscordStatsButton")
 function formatReminderDate(value){
   if(!value)return "";
   const date=new Date(value);
-  return Number.isNaN(date.getTime())?"":date.toLocaleString("bg-BG");
+  return Number.isNaN(date.getTime())?"":date.toLocaleString("en-GB");
 }
 
 async function loadDiscordReminderUsers(){
@@ -2056,7 +2056,7 @@ function renderManagedPlayers(){
     createCell(
       row,
       player.registered_at
-        ?new Date(player.registered_at).toLocaleDateString("bg-BG")
+        ?new Date(player.registered_at).toLocaleDateString("en-GB")
         :"—"
     );
 
@@ -2211,7 +2211,7 @@ async function unblockPlayer(player){
 /* ANALYTICS */
 
 function formatNumber(value){
-  return Number(value||0).toLocaleString("bg-BG");
+  return Number(value||0).toLocaleString("en-GB");
 }
 
 function formatDate(dateString){
@@ -2475,7 +2475,7 @@ async function loadAdminManagement(){
       const row=list.insertRow();
       createCell(row,assistant.username||"PLAYER");
       createCell(row,assistant.email||"—");
-      createCell(row,assistant.assigned_at?new Date(assistant.assigned_at).toLocaleString("bg-BG"):"—");
+      createCell(row,assistant.assigned_at?new Date(assistant.assigned_at).toLocaleString("en-GB"):"—");
       const cell=row.insertCell();
       const button=document.createElement("button");
       button.type="button";
@@ -2499,7 +2499,7 @@ async function loadAdminManagement(){
     }else{
       logs.forEach(log=>{
         const row=auditList.insertRow();
-        createCell(row,log.created_at?new Date(log.created_at).toLocaleString("bg-BG"):"—");
+        createCell(row,log.created_at?new Date(log.created_at).toLocaleString("en-GB"):"—");
         createCell(row,usersById.get(log.actor_user_id)||log.actor_user_id||"—");
         createCell(row,log.action||"—");
         createCell(row,log.table_name||"—");
@@ -2691,6 +2691,6 @@ checkAdminAccess();
 </script>
 
 <script src="chat-notifications.js?v=1"></script>
-<script src="bilingual.js?v=13"></script>
+<script src="bilingual.js?v=14"></script>
 </body>
 </html>
