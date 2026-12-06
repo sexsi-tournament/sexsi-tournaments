@@ -8,7 +8,7 @@ let currentUser=null, activeConversationId=null, activeOtherUser=null;
 let conversations=[], friends=[], directory=[], requests=[], messageChannel=null;
 const $=id=>document.getElementById(id);
 function setStatus(message,isError=false){$("pageStatus").textContent=message||"";$("pageStatus").style.color=isError?"#ff777d":"#aaa";}
-function initials(name){return String(name||"И").trim().slice(0,1).toUpperCase();}
+function initials(name){return String(name||"Y").trim().slice(0,1).toUpperCase();}
 function makeAvatar(name,isAdmin){const a=document.createElement("span");a.className="avatar"+(isAdmin?" admin-avatar":"");a.textContent=initials(name);return a;}
 function formatTime(value){if(!value)return"";return new Date(value).toLocaleString("bg-BG",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
 function clearNode(node){node.replaceChildren();}
