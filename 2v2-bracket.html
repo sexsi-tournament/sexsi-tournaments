@@ -52,9 +52,9 @@ footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#66
 <div class="tag">STANDOFF 2 · 2V2 · BO1</div>
 </div>
 <section class="stats" aria-label="Tournament statistics">
-<div class="stat"><strong id="teamsCount">—</strong><span>REGISTERED TEAMS</span></div>
+<div class="stat"><strong id="teamsCount">—</strong><span>TEAM SLOTS RESERVED</span></div>
 <div class="stat"><strong id="slotsCount">16</strong><span>TOTAL SLOTS</span></div>
-<div class="stat"><strong>15</strong><span>MATCHES IN BRACKET</span></div>
+<div class="stat"><strong id="matchesCount">0</strong><span>MATCHES GENERATED</span></div>
 <div class="stat"><strong>3,000</strong><span>PRIZE POOL · GOLD</span></div>
 </section>
 <section class="panel">
@@ -80,6 +80,7 @@ footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#66
  const progressText=document.getElementById("teamProgressText");
  const bracketMessage=document.getElementById("bracketMessage");
  const roundsRoot=document.getElementById("teamBracketRounds");
+ const matchesCount=document.getElementById("matchesCount");
  const db=window.supabase.createClient("https://fyxlwcoochsuzhqostpe.supabase.co","sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP");
  const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
  try{
@@ -101,6 +102,7 @@ footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#66
   const {data:matches,error:bracketError}=await db.rpc("sexsi_get_public_team_bracket",{p_tournament_id:tournament.id});
   if(bracketError)throw bracketError;
   const rows=Array.isArray(matches)?matches:[];
+  matchesCount.textContent=String(rows.length);
   if(!rows.length){bracketMessage.textContent="The team bracket has not been generated yet. It will appear here automatically after the administrator generates it.";return;}
   bracketMessage.textContent=rows.filter(m=>m.status==="completed").length+" of "+rows.length+" matches completed.";
   roundsRoot.replaceChildren();
