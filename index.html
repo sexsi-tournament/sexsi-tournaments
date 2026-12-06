@@ -766,19 +766,11 @@ header .player-menu-button .sexsi-en{
   </div>
 
 <section id="current-tournament-banner" style="padding:34px 20px 20px">
-  <div class="featured-wrap">
-    <div class="official">OFFICIAL UPCOMING TOURNAMENT · SEXSI TOURNAMENTS</div>
-    <h2>SEXSI <span>2V2 CUP #001</span></h2>
-    <div class="prize">3,000 GOLD</div>
-    <div class="prize-label">TOTAL PRIZE POOL</div>
-    <div class="featured-info">
-      🎮 STANDOFF 2 &nbsp;·&nbsp; ⚔️ 2V2 · BO1<br>
-      👥 16 TEAMS · 32 PLAYERS &nbsp;·&nbsp; ENTRY: FREE<br>
-      🥇 1ST PLACE: 2,000 GOLD &nbsp;·&nbsp; 🥈 2ND PLACE: 1,000 GOLD<br>
-      📅 REGISTRATION UNTIL DECEMBER 25, 2026<br>
-      🚀 TOURNAMENT STARTS WHEN ALL 16 TEAM SLOTS ARE FILLED
-    </div>
-    <a class="btn" href="2v2-bracket.html">VIEW TOURNAMENT &amp; REGISTER</a>
+  <div class="featured-wrap" id="homeFeaturedTournament">
+    <div class="official">OFFICIAL SEXSI TOURNAMENTS</div>
+    <h2>ЗАРЕЖДАНЕ НА <span>АКТУАЛНИЯ ТУРНИР</span></h2>
+    <div class="featured-info">Информацията се обновява автоматично.</div>
+    <a class="btn" href="tournaments.html">VIEW ALL TOURNAMENTS</a>
   </div>
 </section>
 
@@ -798,7 +790,7 @@ header .player-menu-button .sexsi-en{
   <div class="cards">
     <a class="card quick-link-card" href="news.html"><strong>ПОСЛЕДНИ НОВИНИ</strong><span>Виж официалните съобщения и актуалната информация.</span><em class="quick-link-cta">КЪМ НОВИНИТЕ</em></a>
     <a class="card quick-link-card" href="ranking.html"><strong>КЛАСАЦИЯ</strong><span>Следи позициите и представянето на играчите.</span><em class="quick-link-cta">ВИЖ КЛАСАЦИЯТА</em></a>
-    <a class="card quick-link-card" href="2v2-bracket.html"><strong>SEXSI 2V2 CUP #001</strong><span>PAUSED FOR THE HOLIDAYS · RETURNS JANUARY 2027. Exact date to be announced.</span><em class="quick-link-cta">VIEW TOURNAMENT UPDATE</em></a>
+    <a class="card quick-link-card" href="tournaments.html"><strong>АКТУАЛНИ ТУРНИРИ</strong><span>Виж всички предстоящи събития, формати, награди и условия за участие.</span><em class="quick-link-cta">ВИЖ ТУРНИРИТЕ</em></a>
   </div>
 </section>
 
@@ -1024,6 +1016,37 @@ async function shareSexsiSite() {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async function loadHomeFeaturedTournament(){
+ const root=document.getElementById("homeFeaturedTournament");
+ if(!root||!window.supabase)return;
+ const client=window.supabase.createClient("https://fyxlwcoochsuzhqostpe.supabase.co","sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP");
+ const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;root.appendChild(el);return el;};
+ try{
+  const result=await client.rpc("sexsi_get_public_tournaments");
+  if(result.error)throw result.error;
+  const items=Array.isArray(result.data)?result.data:[];
+  root.replaceChildren();
+  add("div","OFFICIAL UPCOMING TOURNAMENT · SEXSI TOURNAMENTS").className="official";
+  if(!items.length){
+   add("h2","НЯМА ОБЯВЕН АКТИВЕН ТУРНИР");
+   add("div","Следи страницата с турнирите за следващото събитие.").className="featured-info";
+  }else{
+   const t=items[0];
+   add("h2",t.name||"SEXSI TOURNAMENT");
+   add("div",t.prize||"PRIZE TO BE ANNOUNCED").className="prize";
+   add("div","TOTAL PRIZE POOL").className="prize-label";
+   const parts=[String(t.game_mode||"").toUpperCase()+" · "+(t.tournament_format||"BO1"),t.team_size>1?((t.max_teams||"—")+" TEAMS · "+(t.max_players||"—")+" PLAYERS"):("MAX "+(t.max_players||"—")+" PLAYERS"),t.entry_type==="paid"?"PAID ENTRY":"FREE ENTRY"];
+   if(t.prize_first)parts.push("1ST: "+t.prize_first+" "+(t.prize_currency||"Gold"));
+   if(t.prize_second)parts.push("2ND: "+t.prize_second+" "+(t.prize_currency||"Gold"));
+   const info=add("div",parts.join("\n"));info.className="featured-info";info.style.whiteSpace="pre-line";
+   if(t.start_at)add("div","START: "+new Date(t.start_at).toLocaleString("en-GB")).className="featured-info";
+  }
+  const link=add("a","VIEW ALL TOURNAMENTS");link.className="btn";link.href="tournaments.html";
+  if(items[0]&&items[0].tournament_code==="SEXSI-2V2-001"){link.textContent="VIEW TOURNAMENT & REGISTER";link.href="2v2-bracket.html";}
+ }catch(error){console.error("Home tournament loading failed:",error);}
+})();
+</script>
 <script src="chat-notifications.js?v=1"></script>
 <script>
 (function(){
