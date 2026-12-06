@@ -127,8 +127,14 @@ const tournamentSupabase = window.supabase.createClient(
       if(t.team_size>1)addText(card,"p","Отбори: "+(t.max_teams||"—")+" · Играчи: "+(t.max_players||"—"));
       else addText(card,"p","Максимум играчи: "+(t.max_players||"—"));
       addText(card,"p","Награден фонд: "+(t.prize||"ОБЯВЯВА СЕ"));
-      if(t.prize_first)addText(card,"p","🥇 1-во място: "+t.prize_first+" "+(t.prize_currency||"Gold"));
-      if(t.prize_second)addText(card,"p","🥈 2-ро място: "+t.prize_second+" "+(t.prize_currency||"Gold"));
+      if(t.tournament_code==="SEXSI-2V2-001"){
+        if(t.prize_first)addText(card,"p","🥇 Най-добър K/D играч от победилия отбор: "+t.prize_first+" "+(t.prize_currency||"Gold"));
+        if(t.prize_second)addText(card,"p","🥈 Вторият играч от победилия отбор: "+t.prize_second+" "+(t.prize_currency||"Gold"));
+        addText(card,"p","Загубилият отбор не получава награда.");
+      }else{
+        if(t.prize_first)addText(card,"p","🥇 1-во място: "+t.prize_first+" "+(t.prize_currency||"Gold"));
+        if(t.prize_second)addText(card,"p","🥈 2-ро място: "+t.prize_second+" "+(t.prize_currency||"Gold"));
+      }
       if(t.start_at)addText(card,"p","Начало: "+new Date(t.start_at).toLocaleString("bg-BG"));
       if(t.registration_deadline)addText(card,"p","Краен срок: "+new Date(t.registration_deadline).toLocaleString("bg-BG"));
       if(t.tournament_code==="SEXSI-2V2-001" && legacyStatus){
