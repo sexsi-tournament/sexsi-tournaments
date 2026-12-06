@@ -993,7 +993,7 @@ header .player-menu-button .sexsi-en{
 async function shareSexsiSite() {
   const shareData = {
     title: "SEXSI TOURNAMENTS",
-    text: "Заповядай в SEXSI TOURNAMENTS и се включи в турнирите по Standoff 2!",
+    text: "Join SEXSI TOURNAMENTS and compete in Standoff 2 tournaments!",
     url: "https://sexsi-tournament.github.io/sexsi-tournaments/"
   };
 
@@ -1004,13 +1004,13 @@ async function shareSexsiSite() {
     }
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(shareData.url);
-      alert("Линкът към SEXSI TOURNAMENTS е копиран. Изпрати го на приятел!");
+      alert("The SEXSI TOURNAMENTS link has been copied. Share it with a friend!");
       return;
     }
-    window.prompt("Копирай линка към SEXSI TOURNAMENTS:", shareData.url);
+    window.prompt("Copy the SEXSI TOURNAMENTS link:", shareData.url);
   } catch (error) {
     if (error && error.name !== "AbortError") {
-      window.prompt("Копирай линка към SEXSI TOURNAMENTS:", shareData.url);
+      window.prompt("Copy the SEXSI TOURNAMENTS link:", shareData.url);
     }
   }
 }
@@ -1029,16 +1029,22 @@ async function shareSexsiSite() {
   root.replaceChildren();
   add("div","OFFICIAL UPCOMING TOURNAMENT · SEXSI TOURNAMENTS").className="official";
   if(!items.length){
-   add("h2","НЯМА ОБЯВЕН АКТИВЕН ТУРНИР");
-   add("div","Следи страницата с турнирите за следващото събитие.").className="featured-info";
+   add("h2","NO UPCOMING TOURNAMENTS ANNOUNCED");
+   add("div","Visit the tournaments page for future events.").className="featured-info";
   }else{
    const t=items[0];
    add("h2",t.name||"SEXSI TOURNAMENT");
    add("div",t.prize||"PRIZE TO BE ANNOUNCED").className="prize";
    add("div","TOTAL PRIZE POOL").className="prize-label";
    const parts=[String(t.game_mode||"").toUpperCase()+" · "+(t.tournament_format||"BO1"),t.team_size>1?((t.max_teams||"—")+" TEAMS · "+(t.max_players||"—")+" PLAYERS"):("MAX "+(t.max_players||"—")+" PLAYERS"),t.entry_type==="paid"?"PAID ENTRY":"FREE ENTRY"];
-   if(t.prize_first)parts.push("1ST: "+t.prize_first+" "+(t.prize_currency||"Gold"));
-   if(t.prize_second)parts.push("2ND: "+t.prize_second+" "+(t.prize_currency||"Gold"));
+   if(t.tournament_code==="SEXSI-2V2-001"){
+    if(t.prize_first)parts.push("TOP K/D PLAYER ON WINNING TEAM: "+t.prize_first+" "+(t.prize_currency||"Gold"));
+    if(t.prize_second)parts.push("SECOND PLAYER ON WINNING TEAM: "+t.prize_second+" "+(t.prize_currency||"Gold"));
+    parts.push("LOSING TEAM: NO PRIZE");
+   }else{
+    if(t.prize_first)parts.push("1ST: "+t.prize_first+" "+(t.prize_currency||"Gold"));
+    if(t.prize_second)parts.push("2ND: "+t.prize_second+" "+(t.prize_currency||"Gold"));
+   }
    const info=add("div",parts.join("\n"));info.className="featured-info";info.style.whiteSpace="pre-line";
    if(t.start_at)add("div","START: "+new Date(t.start_at).toLocaleString("en-GB")).className="featured-info";
   }
