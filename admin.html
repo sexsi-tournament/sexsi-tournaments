@@ -644,6 +644,8 @@ footer{
   <button class="menu-item active" data-view="dashboard">ОБЩ ПРЕГЛЕД</button>
 
   <button class="menu-item" data-view="2v2-teams">SEXSI 2V2 · ОТБОРИ</button>
+  <button class="menu-item" data-view="create-tournament" data-owner-only hidden>＋ СЪЗДАЙ ТУРНИР</button>
+  <button class="menu-item" data-view="tournaments" data-owner-only hidden>ВСИЧКИ ТУРНИРИ</button>
 
   <button class="menu-item" data-view="discord">DISCORD АКАУНТИ</button>
   <a class="menu-item" href="recruitment-admin.html" style="display:block;text-decoration:none">КАНДИДАТУРИ</a>
@@ -702,6 +704,8 @@ footer{
     <div class="dashboard-grid">
 
 
+      <button class="dashboard-action" data-open-view="create-tournament" data-owner-only hidden><strong>＋ СЪЗДАЙ ТУРНИР</strong><span>Създай ново събитие с формат, места, регистрация, награди и правила.</span></button>
+      <button class="dashboard-action" data-open-view="tournaments" data-owner-only hidden><strong>ВСИЧКИ ТУРНИРИ</strong><span>Преглед и управление на всички минали и предстоящи турнири.</span></button>
       <button class="dashboard-action" data-open-view="2v2-teams"><strong>SEXSI 2V2 · ОТБОРИ</strong><span>Преглед на отборите, двамата играчи, Discord свързването и статуса на регистрацията.</span></button>
 
       <button class="dashboard-action" data-open-view="discord">
@@ -789,6 +793,53 @@ footer{
           <tbody id="admin2v2TeamsList"><tr><td colspan="6" class="player-empty">Зареждане...</td></tr></tbody>
         </table>
       </div>
+    </div>
+  </section>
+
+  <section class="admin-view" id="create-tournamentPanel" data-owner-only hidden>
+    <button class="secondary-button back-dashboard">← НАЗАД</button>
+    <div class="section-title">СЪЗДАЙ НОВ ТУРНИР</div>
+    <p class="section-description">Настрой събитието веднъж. Информацията се записва в общия регистър на турнирите.</p>
+    <div class="panel">
+      <form id="createTournamentForm" style="display:grid;gap:13px">
+        <label>ИМЕ НА ТУРНИРА<input id="newTournamentName" required maxlength="120" placeholder="SEXSI 2V2 CUP #002"></label>
+        <label>УНИКАЛЕН КОД (ПО ЖЕЛАНИЕ)<input id="newTournamentCode" maxlength="40" placeholder="Автоматично генериране"></label>
+        <label>ИГРА<select id="newTournamentGame"><option value="Standoff 2">Standoff 2</option></select></label>
+        <label>ФОРМАТ<select id="newTournamentMode"><option value="1v1">1V1</option><option value="2v2" selected>2V2</option><option value="5v5">5V5</option></select></label>
+        <label>ФОРМАТ НА МАЧА<select id="newTournamentMatchFormat"><option>BO1</option><option>BO3</option><option>BO5</option></select></label>
+        <label>МАКСИМУМ ОТБОРИ (2V2 / 5V5)<input id="newTournamentMaxTeams" type="number" min="2" max="256" value="16"></label>
+        <label>МАКСИМУМ ИГРАЧИ (1V1)<input id="newTournamentMaxPlayers" type="number" min="2" max="512" value="16"></label>
+        <label>ТИП УЧАСТИЕ<select id="newTournamentEntryType"><option value="free">БЕЗПЛАТНО</option><option value="paid">ПЛАТЕНО</option></select></label>
+        <label>ВХОДНА ТАКСА<input id="newTournamentEntryFee" type="number" min="0" step="0.01" value="0"></label>
+        <label>ОБЩ НАГРАДЕН ФОНД<input id="newTournamentPrize" maxlength="100" placeholder="3 000 GOLD"></label>
+        <label>НАГРАДА ЗА ПЪРВО МЯСТО<input id="newTournamentPrizeFirst" type="number" min="0" placeholder="2000"></label>
+        <label>НАГРАДА ЗА ВТОРО МЯСТО<input id="newTournamentPrizeSecond" type="number" min="0" placeholder="1000"></label>
+        <label>ВАЛУТА<input id="newTournamentCurrency" maxlength="30" value="Gold"></label>
+        <label>КРАЕН СРОК ЗА РЕГИСТРАЦИЯ<input id="newTournamentDeadline" type="datetime-local"></label>
+        <label>НАЧАЛО НА ТУРНИРА<input id="newTournamentStart" type="datetime-local"></label>
+        <label>ОПИСАНИЕ<textarea id="newTournamentDescription" rows="3" maxlength="2000" placeholder="Кратка информация за турнира"></textarea></label>
+        <label>ПРАВИЛА<textarea id="newTournamentRules" rows="6" maxlength="10000" placeholder="Правила за участие и провеждане"></textarea></label>
+        <label>БАНЕР URL (ПО ЖЕЛАНИЕ)<input id="newTournamentBanner" type="url" maxlength="500" placeholder="https://..."></label>
+        <label style="display:flex;align-items:center;gap:9px"><input id="newTournamentOpen" type="checkbox"> ОТВОРИ РЕГИСТРАЦИЯТА ВЕДНАГА</label>
+        <button class="primary-button" id="createTournamentSubmit" type="submit">СЪЗДАЙ ТУРНИРА</button>
+        <p class="message" id="createTournamentMessage" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="admin-view" id="tournamentsPanel" data-owner-only hidden>
+    <button class="secondary-button back-dashboard">← НАЗАД</button>
+    <div class="section-title">ВСИЧКИ ТУРНИРИ</div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3>РЕГИСТЪР НА СЪБИТИЯТА</h3>
+        <button class="secondary-button" id="refreshTournamentsButton" type="button">ОБНОВИ</button>
+      </div>
+      <p class="message" id="adminTournamentsMessage">Зареждане...</p>
+      <div class="table-wrap"><table style="min-width:760px">
+        <thead><tr><th>ТУРНИР</th><th>КОД</th><th>ФОРМАТ</th><th>УЧАСТИЕ</th><th>СТАТУС</th><th>РЕГИСТРАЦИЯ</th><th>СЪЗДАДЕН</th></tr></thead>
+        <tbody id="adminTournamentsList"></tbody>
+      </table></div>
     </div>
   </section>
 
@@ -1085,6 +1136,8 @@ let adminAccess = null;
 const ADMIN_VIEW_PERMISSIONS = {
   "moderator-reports": "manage_matches",
   "2v2-teams": "manage_registrations",
+  "create-tournament": "create_tournaments",
+  tournaments: "create_tournaments",
   discord: "view_discord",
   players: "manage_players",
   "player-management": "manage_players",
@@ -1114,6 +1167,69 @@ function applyAdminPermissions(access){
   const authUsersCard = document.getElementById("overviewAuthUsers")?.closest(".overview-card");
   if(authUsersCard) authUsersCard.hidden = !isOwner;
 }
+
+async function loadAdminTournaments(){
+  const message=document.getElementById("adminTournamentsMessage");
+  const list=document.getElementById("adminTournamentsList");
+  if(!message||!list)return;
+  message.textContent="Зареждане на турнирите...";
+  const {data,error}=await db.rpc("sexsi_admin_list_tournaments");
+  if(error){message.textContent="Грешка: "+error.message;return;}
+  const rows=Array.isArray(data)?data:[];
+  message.textContent="Общо турнири: "+rows.length;
+  list.replaceChildren();
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="Няма създадени турнири.";tr.appendChild(td);list.appendChild(tr);return;}
+  rows.forEach(t=>{
+    const tr=document.createElement("tr");
+    [t.name||"—",t.tournament_code||"—",(t.game_mode||"—").toUpperCase()+" · "+(t.tournament_format||"BO1"),t.entry_type==="paid"?"Платено":"Безплатно",t.status||"—",t.registration_open?"ОТВОРЕНА":"ЗАТВОРЕНА",t.created_at?new Date(t.created_at).toLocaleDateString():"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+    list.appendChild(tr);
+  });
+}
+
+const createTournamentForm=document.getElementById("createTournamentForm");
+if(createTournamentForm)createTournamentForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=document.getElementById("createTournamentSubmit");
+  const message=document.getElementById("createTournamentMessage");
+  const val=id=>document.getElementById(id)?.value||"";
+  const iso=id=>val(id)?new Date(val(id)).toISOString():null;
+  const payload={
+    name:val("newTournamentName").trim(),
+    tournament_code:val("newTournamentCode").trim()||null,
+    game_mode:val("newTournamentMode"),
+    tournament_format:val("newTournamentMatchFormat"),
+    max_teams:val("newTournamentMaxTeams"),
+    max_players:val("newTournamentMaxPlayers"),
+    entry_type:val("newTournamentEntryType"),
+    entry_fee:val("newTournamentEntryFee"),
+    prize:val("newTournamentPrize"),
+    prize_first:val("newTournamentPrizeFirst"),
+    prize_second:val("newTournamentPrizeSecond"),
+    prize_currency:val("newTournamentCurrency"),
+    registration_deadline:iso("newTournamentDeadline"),
+    start_at:iso("newTournamentStart"),
+    description:val("newTournamentDescription"),
+    rules:val("newTournamentRules"),
+    banner_url:val("newTournamentBanner"),
+    registration_open:document.getElementById("newTournamentOpen").checked
+  };
+  button.disabled=true;message.textContent="Създаване на турнира...";
+  try{
+    const {data,error}=await db.rpc("sexsi_admin_create_tournament",{p_data:payload});
+    if(error)throw error;
+    message.textContent="Турнирът е създаден. Код: "+(payload.tournament_code||"генериран автоматично")+". Запис ID: "+data;
+    createTournamentForm.reset();
+    document.getElementById("newTournamentMode").value="2v2";
+    document.getElementById("newTournamentMaxTeams").value="16";
+    document.getElementById("newTournamentMaxPlayers").value="16";
+    document.getElementById("newTournamentCurrency").value="Gold";
+    await loadAdminTournaments();
+    showAdminView("tournaments");
+  }catch(error){message.textContent="Неуспешно създаване: "+(error.message||"Неизвестна грешка");}
+  finally{button.disabled=false;}
+});
+const refreshTournamentsButton=document.getElementById("refreshTournamentsButton");
+if(refreshTournamentsButton)refreshTournamentsButton.addEventListener("click",loadAdminTournaments);
 
 async function load2v2AdminTeams(){
   const message=document.getElementById("admin2v2Message");
@@ -1298,6 +1414,9 @@ function showAdminView(viewName){
 
   if(viewName==="2v2-teams"){
     load2v2AdminTeams();
+  }
+  if(viewName==="tournaments"){
+    loadAdminTournaments();
   }
   if(viewName==="moderator-reports"){
     loadModeratorReports();
