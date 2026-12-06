@@ -1259,7 +1259,7 @@ async function loadAdminTournaments(){
     const tr=document.createElement("tr");
     [t.name||"—",t.tournament_code||"—",(t.game_mode||"—").toUpperCase()+" · "+(t.tournament_format||"BO1"),t.entry_type==="paid"?"Платено":"Безплатно",t.status||"—",t.registration_open?"ОТВОРЕНА":"ЗАТВОРЕНА",t.created_at?new Date(t.created_at).toLocaleDateString():"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
     const action=document.createElement("td");
-    if(t.status==="upcoming"){
+    if(t.status==="upcoming"||t.status==="open"){
       const toggle=document.createElement("button");toggle.type="button";toggle.className=t.registration_open?"secondary-button":"primary-button";toggle.textContent=t.registration_open?"ЗАТВОРИ":"ОТВОРИ";
       toggle.addEventListener("click",async()=>{
         toggle.disabled=true;message.textContent="Запазване на регистрацията...";
