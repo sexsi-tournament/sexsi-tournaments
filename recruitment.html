@@ -112,7 +112,7 @@ async function loadMyApplications(){
  section.hidden=false;list.replaceChildren();
  data.forEach(app=>{
   const item=el("div","application");const title=app.sexsi_recruitment_positions?.title||"Позиция";
-  item.append(el("strong","",title),el("span","pill"," "+(statusLabels[app.status]||app.status)),el("p","", "Подадена: "+new Date(app.submitted_at).toLocaleDateString("bg-BG")));
+  item.append(el("strong","",title),el("span","pill"," "+(statusLabels[app.status]||app.status)),el("p","", "Подадена: "+new Date(app.submitted_at).toLocaleDateString("en-GB")));
   list.append(item);
  });
 }
@@ -139,6 +139,6 @@ loadPositions();initialize();
 })();
 </script>
 <script src="site-nav.js?v=5"></script>
-<script src="bilingual.js?v=12"></script>
+<script src="bilingual.js?v=13"></script>
 </body>
 </html>
