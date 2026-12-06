@@ -60,30 +60,8 @@ section{padding:40px 5%}
 <section>
 <div class="heading">ПРЕДСТОЯЩИ ТУРНИРИ</div>
 
-<div class="cards">
-
-<div class="card">
-<div class="status" id="sexsi2v2CardStatus">● CHECKING REGISTRATION</div>
-<h3>SEXSI 2V2 CUP #001</h3>
-<p><strong id="sexsi2v2CardState">ПРОВЕРКА НА СТАТУСА...</strong></p>
-<p>Игра: STANDOFF 2</p>
-<p>Режим: 2V2 · BO1</p>
-<p>Участие: БЕЗПЛАТНО</p>
-<p>Отбори: 16 · Общо играчи: 32</p>
-<p><strong>Награден фонд: 3 000 GOLD</strong></p>
-<p>🥇 1-во място: 2 000 GOLD за отбора</p>
-<p>🥈 2-ро място: 1 000 GOLD за отбора</p>
-<p>Формат: директни елиминации · 15 мача</p>
-<p id="sexsi2v2CardRegistration">Проверка на регистрацията...</p>
-</div>
-
-<div class="card">
-<div class="status">● ОЧАКВАЙТЕ СКОРО</div>
-<h3>SEXSI 5V5 CUP</h3>
-<p>Игра: STANDOFF 2</p>
-<p>Режим: 5V5</p>
-</div>
-
+<div class="cards" id="publicTournamentCards">
+  <div class="card"><div class="status">● LOADING</div><h3>ЗАРЕЖДАНЕ НА ТУРНИРИТЕ...</h3><p>Информацията се обновява от системата.</p></div>
 </div>
 </section>
 
@@ -116,42 +94,65 @@ section{padding:40px 5%}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-(async function loadSexsi2v2PublicStatus(){
-  const statusEl = document.getElementById("sexsi2v2CardStatus");
-  const stateEl = document.getElementById("sexsi2v2CardState");
-  const registrationEl = document.getElementById("sexsi2v2CardRegistration");
-  if (!statusEl || !stateEl || !registrationEl) return;
-  try {
-    const { data, error } = await tournamentSupabase.rpc("sexsi_2v2_get_public_status");
-    if (error || !data) throw error || new Error("No status data");
-    const count = Number(data.teams_count || 0);
-    const max = Number(data.max_teams || 16);
-    const open = data.registration_open === true && count < max;
-    if (open) {
-      statusEl.textContent = "● REGISTRATION OPEN";
-      statusEl.style.color = "#48d98a";
-      stateEl.textContent = "STATUS: REGISTRATION OPEN";
-      registrationEl.textContent = "Team registration is open. Register from your player profile. Teams registered: " + count + " / " + max + ".";
-    } else if (count >= max) {
-      statusEl.textContent = "● REGISTRATION FULL";
-      statusEl.style.color = "#f0b34a";
-      stateEl.textContent = "STATUS: SLOTS FULL";
-      registrationEl.textContent = "All " + max + " team slots have been filled.";
-    } else {
-      statusEl.textContent = "● REGISTRATION CLOSED";
-      statusEl.style.color = "#999";
-      stateEl.textContent = "STATUS: REGISTRATION CLOSED";
-      registrationEl.textContent = "The tournament is paused for the holiday period and is planned to return in January 2027. The exact start date will be announced. Teams registered: " + count + " / " + max + ".";
+const tournamentSupabase = window.supabase.createClient(
+  "https://fyxlwcoochsuzhqostpe.supabase.co",
+  "sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP"
+);
+(async function loadPublicTournaments(){
+  const root=document.getElementById("publicTournamentCards");
+  if(!root)return;
+  root.replaceChildren();
+  const addText=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value;parent.appendChild(el);return el;};
+  try{
+    const {data,error}=await tournamentSupabase.rpc("sexsi_get_public_tournaments");
+    if(error)throw error;
+    const tournaments=Array.isArray(data)?data:[];
+    if(!tournaments.length){addText(root,"p","В момента няма обявени предстоящи турнири.");return;}
+    let legacyStatus=null;
+    if(tournaments.some(t=>t.tournament_code==="SEXSI-2V2-001")){
+      const statusResult=await tournamentSupabase.rpc("sexsi_2v2_get_public_status");
+      if(!statusResult.error)legacyStatus=statusResult.data;
     }
-  } catch (error) {
-    statusEl.textContent = "● STATUS UNAVAILABLE";
-    statusEl.style.color = "#f0b34a";
-    stateEl.textContent = "STATUS: TEMPORARILY UNAVAILABLE";
-    registrationEl.textContent = "The live registration status could not be loaded. Please refresh the page later.";
-    console.error("SEXSI 2V2 public status error:", error);
+    tournaments.forEach(t=>{
+      const card=document.createElement("article");card.className="card";
+      const registrationOpen=t.registration_open===true && t.status==="upcoming";
+      const badge=addText(card,"div",registrationOpen?"● REGISTRATION OPEN":t.status==="live"?"● LIVE":"● REGISTRATION CLOSED");
+      badge.className="status";
+      badge.style.color=registrationOpen?"#48d98a":t.status==="live"?"#f0b34a":"#999";
+      addText(card,"h3",t.name||"SEXSI TOURNAMENT");
+      if(t.description)addText(card,"p",t.description);
+      addText(card,"p","Игра: STANDOFF 2");
+      addText(card,"p","Режим: "+String(t.game_mode||"").toUpperCase()+" · "+(t.tournament_format||"BO1"));
+      addText(card,"p","Участие: "+(t.entry_type==="paid"?"ПЛАТЕНО · "+t.entry_fee:"БЕЗПЛАТНО"));
+      if(t.team_size>1)addText(card,"p","Отбори: "+(t.max_teams||"—")+" · Играчи: "+(t.max_players||"—"));
+      else addText(card,"p","Максимум играчи: "+(t.max_players||"—"));
+      addText(card,"p","Награден фонд: "+(t.prize||"ОБЯВЯВА СЕ"));
+      if(t.prize_first)addText(card,"p","🥇 1-во място: "+t.prize_first+" "+(t.prize_currency||"Gold"));
+      if(t.prize_second)addText(card,"p","🥈 2-ро място: "+t.prize_second+" "+(t.prize_currency||"Gold"));
+      if(t.start_at)addText(card,"p","Начало: "+new Date(t.start_at).toLocaleString("bg-BG"));
+      if(t.registration_deadline)addText(card,"p","Краен срок: "+new Date(t.registration_deadline).toLocaleString("bg-BG"));
+      if(t.tournament_code==="SEXSI-2V2-001" && legacyStatus){
+        const count=Number(legacyStatus.teams_count||0),max=Number(legacyStatus.max_teams||t.max_teams||16);
+        addText(card,"p","Регистрирани отбори: "+count+" / "+max);
+      }
+      if(t.rules){
+        const details=document.createElement("details");
+        addText(details,"summary","ПРАВИЛА И УСЛОВИЯ");
+        addText(details,"p",t.rules);
+        card.appendChild(details);
+      }
+      if(t.tournament_code==="SEXSI-2V2-001"){
+        const link=addText(card,"a","ВИЖ ТУРНИРА И РЕГИСТРАЦИЯ");
+        link.href="2v2-bracket.html";link.className="btn";
+      }
+      root.appendChild(card);
+    });
+  }catch(error){
+    console.error("Public tournament loading failed:",error);
+    addText(root,"p","Турнирите не могат да бъдат заредени в момента. Опитай отново по-късно.");
   }
 })();
-</script>
+</script>>
 
 <script src="chat-notifications.js?v=1"></script>
 <script src="analytics.js?v=1"></script>
