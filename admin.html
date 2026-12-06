@@ -785,8 +785,8 @@ footer{
       <h3>РЕГИСТРИРАНИ ОТБОРИ</h3>
       <div class="table-wrap">
         <table style="min-width:760px">
-          <thead><tr><th>ОТБОР</th><th>КАПИТАН</th><th>ИГРАЧ 2</th><th>СТАТУС</th><th>СЪЗДАДЕН</th></tr></thead>
-          <tbody id="admin2v2TeamsList"><tr><td colspan="5" class="player-empty">Зареждане...</td></tr></tbody>
+          <thead><tr><th>ОТБОР</th><th>КАПИТАН</th><th>ИГРАЧ 2</th><th>СТАТУС</th><th>СЪЗДАДЕН</th><th>ДЕЙСТВИЯ</th></tr></thead>
+          <tbody id="admin2v2TeamsList"><tr><td colspan="6" class="player-empty">Зареждане...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -1130,7 +1130,7 @@ async function load2v2AdminTeams(){
     list.replaceChildren();
     const row=document.createElement("tr");
     const cell=document.createElement("td");
-    cell.colSpan=5;cell.className="player-empty";cell.textContent="Данните не са достъпни.";
+    cell.colSpan=6;cell.className="player-empty";cell.textContent="Данните не са достъпни.";
     row.appendChild(cell);list.appendChild(row);
     return;
   }
@@ -1147,7 +1147,7 @@ async function load2v2AdminTeams(){
   list.replaceChildren();
   if(!teams.length){
     const row=document.createElement("tr"),cell=document.createElement("td");
-    cell.colSpan=5;cell.className="player-empty";cell.textContent="Все още няма регистрирани отбори.";
+    cell.colSpan=6;cell.className="player-empty";cell.textContent="Все още няма регистрирани отбори.";
     row.appendChild(cell);list.appendChild(row);return;
   }
   teams.forEach(team=>{
@@ -1159,8 +1159,34 @@ async function load2v2AdminTeams(){
     [team.team_name||"Unnamed team",formatPlayer(captain),formatPlayer(partner),team.status==="ready"?"READY":"PENDING",team.created_at?new Date(team.created_at).toLocaleString():"—"].forEach(value=>{
       const cell=document.createElement("td");cell.textContent=value;row.appendChild(cell);
     });
+    const actionsCell=document.createElement("td");
+    const removeButton=document.createElement("button");
+    removeButton.type="button";
+    removeButton.className="player-block-button";
+    removeButton.textContent="ПРЕМАХНИ";
+    removeButton.addEventListener("click",()=>remove2v2Team(team.team_id,team.team_name||"този отбор",removeButton));
+    actionsCell.appendChild(removeButton);
+    row.appendChild(actionsCell);
     list.appendChild(row);
   });
+}
+
+async function remove2v2Team(teamId,teamName,button){
+  if(!teamId)return;
+  if(!confirm("Сигурен ли си, че искаш да премахнеш отбора „"+teamName+"“?\n\nДвамата играчи ще бъдат освободени от този отбор и мястото ще стане свободно."))return;
+  const message=document.getElementById("admin2v2Message");
+  button.disabled=true;
+  message.textContent="Премахване на отбора...";
+  try{
+    const {data,error}=await db.rpc("sexsi_admin_remove_2v2_team",{p_team_id:teamId});
+    if(error)throw error;
+    if(data!==true)throw new Error("Отборът не беше намерен или вече е премахнат.");
+    message.textContent="Отборът „"+teamName+"“ е премахнат успешно.";
+    await load2v2AdminTeams();
+  }catch(error){
+    message.textContent="Грешка при премахване: "+(error.message||"Неуспешна операция.");
+    button.disabled=false;
+  }
 }
 
 const admin2v2Refresh=document.getElementById("admin2v2Refresh");
