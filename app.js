@@ -725,17 +725,17 @@ async function loadDiscordLinkStatus() {
   const callbackRole = params.get("discord_role");
   if (result === "linked") {
     status.textContent = callbackRole === "assigned"
-      ? "Discord е свързан и ролята VERIFIED PLAYER е дадена."
+      ? "Discord is connected and the VERIFIED PLAYER role has been assigned."
       : callbackRole === "failed"
-        ? "Discord е свързан, но проверката за ролята не е успешна. Извършва се повторен опит..."
-        : "Discord профилът е свързан успешно. Проверяваме ролята...";
-  } else if (result === "already-linked") status.textContent = "Този Discord акаунт вече е свързан с друг SEXSI профил.";
-  else if (result === "expired") status.textContent = "Връзката е изтекла. Опитай отново.";
-  else if (result === "error") status.textContent = "Свързването неуспешно. Опитай отново.";
+        ? "Discord is connected, but role verification failed. Retrying..."
+        : "Your Discord account is connected. Verifying your role...";
+  } else if (result === "already-linked") status.textContent = "This Discord account is already linked to another SEXSI profile.";
+  else if (result === "expired") status.textContent = "The connection has expired. Please try again.";
+  else if (result === "error") status.textContent = "Discord connection failed. Please try again.";
 
   const { data: sessionData } = await db.auth.getSession();
   if (!sessionData.session) {
-    status.textContent = "Влез в SEXSI профила си, за да свържеш Discord.";
+    status.textContent = "Log in to your SEXSI account to connect Discord.";
     button.disabled = true;
     return;
   }
@@ -748,12 +748,12 @@ async function loadDiscordLinkStatus() {
 
   if (error) {
     console.error("Discord link status error:", error.message);
-    if (!result) status.textContent = "Статусът на Discord връзката временно не е достъпен.";
+    if (!result) status.textContent = "Discord connection status is temporarily unavailable.";
     return;
   }
 
   if (data?.discord_user_id) {
-    status.textContent = "Discord е свързан. Проверка на ролята...";
+    status.textContent = "Discord is connected. Verifying your role...";
     button.style.display = "none";
     if (syncButton) syncButton.style.display = "none";
     try {
@@ -770,17 +770,17 @@ async function loadDiscordLinkStatus() {
       if (!response.ok || !payload.success) {
         throw new Error(payload.error || "Ролята не можа да бъде синхронизирана.");
       }
-      status.textContent = "Discord е свързан. Ролята VERIFIED PLAYER е потвърдена от Discord.";
+      status.textContent = "Discord is connected. The VERIFIED PLAYER role has been confirmed by Discord.";
       status.style.color = "#65e69a";
     } catch (error) {
       console.error("Automatic Discord role sync failed:", error);
-      status.textContent = "Discord е свързан, но ролята НЕ е потвърдена: " + (error.message || "неизвестна грешка");
+      status.textContent = "Discord is connected, but the role has NOT been verified: " + (error.message || "unknown error");
       status.style.color = "#ff7777";
     }
   } else {
     if (syncButton) syncButton.style.display = "none";
     button.style.display = "inline-block";
-    if (!result) status.textContent = "Свържи Discord акаунта си, за да можеш да се записваш за турнири през Discord.";
+    if (!result) status.textContent = "Connect your Discord account to register for tournaments through Discord.";
     button.disabled = false;
   }
 }
@@ -790,12 +790,12 @@ if (connectDiscordButton) {
   connectDiscordButton.addEventListener("click", async function() {
     const status = document.getElementById("discordLinkStatus");
     connectDiscordButton.disabled = true;
-    connectDiscordButton.textContent = "СВЪРЗВАНЕ...";
+    connectDiscordButton.textContent = "CONNECTING...";
 
     try {
       const { data: sessionData, error: sessionError } = await db.auth.getSession();
       const accessToken = sessionData.session?.access_token;
-      if (sessionError || !accessToken) throw new Error("Първо влез в SEXSI профила си.");
+      if (sessionError || !accessToken) throw new Error("Please log in to your SEXSI account first.");
 
       const response = await fetch("https://fyxlwcoochsuzhqostpe.supabase.co/functions/v1/discord-oauth", {
         method: "POST",
@@ -808,13 +808,13 @@ if (connectDiscordButton) {
       });
       const payload = await response.json();
       if (!response.ok || !payload.authorization_url) {
-        throw new Error(payload.error || "Неуспешно стартиране на Discord свързването.");
+        throw new Error(payload.error || "Could not start Discord linking.");
       }
       window.location.assign(payload.authorization_url);
     } catch (error) {
       status.textContent = error.message || "Възникна грешка.";
       connectDiscordButton.disabled = false;
-      connectDiscordButton.textContent = "СВЪРЖИ DISCORD";
+      connectDiscordButton.textContent = "CONNECT DISCORD";
     }
   });
 }
