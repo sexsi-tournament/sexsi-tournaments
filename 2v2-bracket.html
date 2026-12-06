@@ -66,7 +66,7 @@ footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#66
 </section>
 <section class="panel">
 <h2>OFFICIAL TOURNAMENT BRACKET</h2>
-<div class="bracket-empty" id="bracketMessage">The bracket has not been generated yet. Once registration is complete and an administrator generates the bracket, all 15 matches will appear here: Round of 16, quarter-finals, semi-finals and the final. Each new round will unlock only after the previous round is complete.</div>
+<div class="bracket-empty" id="bracketMessage">The official team bracket will appear here after the administrator generates it.</div><div id="teamBracketRounds" class="rounds"></div><p class="note">PRIZES: 2,000 GOLD FOR THE TOP K/D PLAYER OF THE WINNING TEAM · 1,000 GOLD FOR THE SECOND PLAYER OF THE SAME TEAM. THE OTHER TEAM RECEIVES NO PRIZE.</p>
 <div class="actions"><a class="action" href="archive.html">TOURNAMENT ARCHIVE</a></div>
 </section>
 </main>
@@ -78,24 +78,58 @@ footer{border-top:1px solid var(--line);padding:25px;text-align:center;color:#66
  const countEl=document.getElementById("teamsCount");
  const progress=document.getElementById("teamProgress");
  const progressText=document.getElementById("teamProgressText");
+ const bracketMessage=document.getElementById("bracketMessage");
+ const roundsRoot=document.getElementById("teamBracketRounds");
+ const db=window.supabase.createClient("https://fyxlwcoochsuzhqostpe.supabase.co","sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP");
+ const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
  try{
-  const db=window.supabase.createClient("https://fyxlwcoochsuzhqostpe.supabase.co","sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP");
   const {data,error}=await db.rpc("sexsi_2v2_get_public_status");
   if(error) throw error;
-  const count=Number(data?.teams_count)||0;
-  const max=Number(data?.max_teams)||16;
+  const count=Number(data?.teams_count)||0,max=Number(data?.max_teams)||16;
   const open=data?.registration_open===true && count<max;
-  countEl.textContent=count;
-  document.getElementById("slotsCount").textContent=max;
+  countEl.textContent=count;document.getElementById("slotsCount").textContent=max;
   progress.style.width=Math.min(100,count/max*100)+"%";
   progressText.textContent=count+" of "+max+" teams registered · "+Math.max(0,max-count)+" slots available";
   status.className=open?"open":(count>=max?"":"closed");
-  status.textContent=open?"● REGISTRATION IS OPEN":(count>=max?"● ALL SLOTS ARE FULL":"● PAUSED FOR THE HOLIDAYS · RETURNS JANUARY 2027");
+  status.textContent=open?"● REGISTRATION IS OPEN":(count>=max?"● ALL SLOTS ARE FULL":"● REGISTRATION PAUSED");
+  const {data:events,error:eventError}=await db.rpc("sexsi_get_public_tournaments");
+  if(eventError)throw eventError;
+  const tournament=(Array.isArray(events)?events:[]).find(t=>t.tournament_code==="SEXSI-2V2-001");
+  if(!tournament){bracketMessage.textContent="Tournament information is currently unavailable.";return;}
+  const {data:matches,error:bracketError}=await db.rpc("sexsi_get_public_team_bracket",{p_tournament_id:tournament.id});
+  if(bracketError)throw bracketError;
+  const rows=Array.isArray(matches)?matches:[];
+  if(!rows.length){bracketMessage.textContent="The team bracket has not been generated yet. It will appear here automatically after the administrator generates it.";return;}
+  bracketMessage.textContent=rows.filter(m=>m.status==="completed").length+" of "+rows.length+" matches completed.";
+  roundsRoot.replaceChildren();
+  [...new Set(rows.map(m=>Number(m.round_number)))].sort((a,b)=>a-b).forEach(roundNo=>{
+   const section=make("section","round");
+   section.appendChild(make("div","round-title","ROUND "+roundNo));
+   rows.filter(m=>Number(m.round_number)===roundNo).sort((a,b)=>a.match_number-b.match_number).forEach(m=>{
+    const card=make("article","match");
+    card.appendChild(make("div","match-meta","MATCH #"+m.match_number+" · "+String(m.status||"pending").toUpperCase()));
+    const side=(teamId,name,score,winner,players)=>{
+     const line=make("div","player"+(winner===teamId?" winner":""));
+     line.appendChild(make("span","player-name",name||"Waiting for opponent"));
+     line.appendChild(make("span","player-score",teamId?String(score):"—"));
+     card.appendChild(line);
+     if(Array.isArray(players)&&players.length){
+      const roster=make("div","note",players.map(p=>p.username+" · "+p.game_id).join(" / "));
+      card.appendChild(roster);
+     }
+    };
+    side(m.team1_id,m.team1_name,m.score_team1,m.winner_team_id,m.team1_players);
+    side(m.team2_id,m.team2_name,m.score_team2,m.winner_team_id,m.team2_players);
+    if(m.status==="completed"&&m.winner_team_id)card.appendChild(make("div","match-winner","WINNER: "+(m.winner_team_id===m.team1_id?m.team1_name:m.team2_name)));
+    section.appendChild(card);
+   });
+   roundsRoot.appendChild(section);
+  });
  }catch(error){
-  status.className="closed";
-  status.textContent="STATUS COULD NOT BE LOADED. PLEASE REFRESH THE PAGE.";
-  progressText.textContent="The number of teams cannot be checked right now.";
-  console.error("2V2 bracket status error:",error);
+  status.className="closed";status.textContent="STATUS COULD NOT BE LOADED.";
+  progressText.textContent="Team registration status is temporarily unavailable.";
+  bracketMessage.textContent="The official team bracket could not be loaded.";
+  console.error("2V2 bracket error:",error);
  }
 })();
 </script>
