@@ -646,6 +646,7 @@ footer{
   <button class="menu-item" data-view="2v2-teams">SEXSI 2V2 · ОТБОРИ</button>
   <button class="menu-item" data-view="create-tournament" data-owner-only hidden>＋ СЪЗДАЙ ТУРНИР</button>
   <button class="menu-item" data-view="tournaments" data-owner-only hidden>ВСИЧКИ ТУРНИРИ</button>
+  <button class="menu-item" data-view="rewards">НАГРАДИ И ИЗПЛАЩАНИЯ</button>
 
   <button class="menu-item" data-view="discord">DISCORD АКАУНТИ</button>
   <a class="menu-item" href="recruitment-admin.html" style="display:block;text-decoration:none">КАНДИДАТУРИ</a>
@@ -706,6 +707,7 @@ footer{
 
       <button class="dashboard-action" data-open-view="create-tournament" data-owner-only hidden><strong>＋ СЪЗДАЙ ТУРНИР</strong><span>Създай ново събитие с формат, места, регистрация, награди и правила.</span></button>
       <button class="dashboard-action" data-open-view="tournaments" data-owner-only hidden><strong>ВСИЧКИ ТУРНИРИ</strong><span>Преглед и управление на всички минали и предстоящи турнири.</span></button>
+      <button class="dashboard-action" data-open-view="rewards"><strong>НАГРАДИ И ИЗПЛАЩАНИЯ</strong><span>Проверка на наградите, изпращане на Gold и качване на доказателство.</span></button>
       <button class="dashboard-action" data-open-view="2v2-teams"><strong>SEXSI 2V2 · ОТБОРИ</strong><span>Преглед на отборите, двамата играчи, Discord свързването и статуса на регистрацията.</span></button>
 
       <button class="dashboard-action" data-open-view="discord">
@@ -841,6 +843,24 @@ footer{
         <tbody id="adminTournamentsList"></tbody>
       </table></div>
     </div>
+  </section>
+
+  <section class="admin-view" id="rewardsPanel">
+    <button class="secondary-button back-dashboard">← НАЗАД</button>
+    <div class="section-title">НАГРАДИ И ИЗПЛАЩАНИЯ</div>
+    <p class="section-description">Първо изпрати наградата в играта. След това качи снимка на превода и отбележи изплащането като изпратено.</p>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3>РЕГИСТЪР НА НАГРАДИТЕ</h3>
+        <button class="secondary-button" id="refreshAdminRewardsButton" type="button">ОБНОВИ</button>
+      </div>
+      <p class="message" id="adminRewardsMessage">Зареждане...</p>
+      <div class="table-wrap"><table style="min-width:850px">
+        <thead><tr><th>ИГРАЧ</th><th>GAME ID</th><th>НАГРАДА</th><th>СТАТУС</th><th>СЪЗДАДЕНА</th><th>ДОКАЗАТЕЛСТВО / ДЕЙСТВИЕ</th></tr></thead>
+        <tbody id="adminRewardsList"></tbody>
+      </table></div>
+    </div>
+    <p class="message">Бележка: текущият регистър съдържа индивидуалните награди от стария турнир. Разпределението на отборните 2V2 награди ще бъде свързано в следващия етап, за да се записват правилно и двамата получатели.</p>
   </section>
 
   <section class="admin-view" id="discordPanel">
@@ -1138,6 +1158,7 @@ const ADMIN_VIEW_PERMISSIONS = {
   "2v2-teams": "manage_registrations",
   "create-tournament": "create_tournaments",
   tournaments: "create_tournaments",
+  rewards: "manage_rewards",
   discord: "view_discord",
   players: "manage_players",
   "player-management": "manage_players",
@@ -1167,6 +1188,61 @@ function applyAdminPermissions(access){
   const authUsersCard = document.getElementById("overviewAuthUsers")?.closest(".overview-card");
   if(authUsersCard) authUsersCard.hidden = !isOwner;
 }
+
+async function loadAdminRewards(){
+  const message=document.getElementById("adminRewardsMessage");
+  const list=document.getElementById("adminRewardsList");
+  if(!message||!list)return;
+  message.textContent="Зареждане на наградите...";
+  const {data,error}=await db.rpc("sexsi_admin_rewards");
+  if(error){message.textContent="Грешка при зареждане: "+error.message;return;}
+  const rows=Array.isArray(data)?data:[];
+  message.textContent="Общо награди: "+rows.length+" · Чакащи: "+rows.filter(x=>x.reward_status==="pending").length;
+  list.replaceChildren();
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="Все още няма създадени награди.";tr.appendChild(td);list.appendChild(tr);return;}
+  rows.forEach(reward=>{
+    const tr=document.createElement("tr");
+    [reward.username||"—",reward.player_id||"—",String(reward.reward_amount||0)+" "+(reward.reward_currency||"Gold"),reward.reward_status||"—",reward.created_at?new Date(reward.created_at).toLocaleString():"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+    const action=document.createElement("td");
+    if(reward.proof_path){
+      const proof=document.createElement("button");proof.type="button";proof.className="secondary-button";proof.textContent="ВИЖ ДОКАЗАТЕЛСТВО";
+      proof.addEventListener("click",async()=>{
+        const {data,error}=await db.storage.from("reward-proofs").createSignedUrl(reward.proof_path,3600);
+        if(error){message.textContent="Неуспешно отваряне на доказателството: "+error.message;return;}
+        window.open(data.signedUrl,"_blank","noopener");
+      });
+      action.appendChild(proof);
+    }
+    if(reward.reward_status==="pending"){
+      const upload=document.createElement("input");upload.type="file";upload.accept="image/png,image/jpeg,image/webp";upload.hidden=true;
+      const send=document.createElement("button");send.type="button";send.className="primary-button";send.textContent="КАЧИ ДОКАЗАТЕЛСТВО И ОТБЕЛЕЖИ ИЗПРАТЕНА";
+      send.addEventListener("click",()=>upload.click());
+      upload.addEventListener("change",()=>{if(upload.files?.[0])markRewardAsSent(reward,upload.files[0],send);});
+      action.append(send,upload);
+    }
+    tr.appendChild(action);list.appendChild(tr);
+  });
+}
+async function markRewardAsSent(reward,file,button){
+  const message=document.getElementById("adminRewardsMessage");
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5*1024*1024){
+    message.textContent="Избери PNG, JPG или WEBP изображение до 5 MB.";return;
+  }
+  if(!confirm("Потвърждаваш ли, че "+reward.reward_amount+" "+reward.reward_currency+" вече са изпратени на "+reward.username+"?"))return;
+  button.disabled=true;message.textContent="Качване на доказателството...";
+  try{
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const path="rewards/"+reward.reward_id+"/"+Date.now()+"_"+safeName;
+    const {error:uploadError}=await db.storage.from("reward-proofs").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError)throw uploadError;
+    const {error:markError}=await db.rpc("sexsi_admin_mark_reward_sent",{p_reward_id:reward.reward_id,p_proof_path:path});
+    if(markError)throw markError;
+    message.textContent="Наградата е отбелязана като изпратена. Доказателството е запазено.";
+    await loadAdminRewards();
+  }catch(error){message.textContent="Грешка при изплащането: "+(error.message||"Неуспешна операция.");button.disabled=false;}
+}
+const refreshAdminRewardsButton=document.getElementById("refreshAdminRewardsButton");
+if(refreshAdminRewardsButton)refreshAdminRewardsButton.addEventListener("click",loadAdminRewards);
 
 async function loadAdminTournaments(){
   const message=document.getElementById("adminTournamentsMessage");
@@ -1417,6 +1493,9 @@ function showAdminView(viewName){
   }
   if(viewName==="tournaments"){
     loadAdminTournaments();
+  }
+  if(viewName==="rewards"){
+    loadAdminRewards();
   }
   if(viewName==="moderator-reports"){
     loadModeratorReports();
