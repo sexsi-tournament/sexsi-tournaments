@@ -798,6 +798,74 @@
   "За да реагираш или коментираш,": "To react or comment,",
   "@https://www.tiktok.com/@профил": "@https://www.tiktok.com/@profile"
 });
+  Object.assign(dictionary, {
+  "Сигурен ли си, че искаш да блокираш този играч?": "Are you sure you want to block this player?",
+  "Той няма да може да се регистрира за турнири.": "They will no longer be able to register for tournaments.",
+  "Играчът е блокиран успешно.": "Player blocked successfully.",
+  "Грешка при блокирането:": "Blocking error:",
+  "Сигурен ли си, че искаш да разблокираш": "Are you sure you want to unblock",
+  "този играч": "this player",
+  "Грешка при разблокирането:": "Unblocking error:",
+  "Играчът е разблокиран успешно.": "Player unblocked successfully.",
+  "Зареждане на статистиката...": "Loading statistics...",
+  "Няма върнати статистически данни.": "No statistics data was returned.",
+  "Статистиката е обновена успешно.": "Statistics updated successfully.",
+  "Все още няма данни.": "No data available yet.",
+  "30 дни": "30 days",
+  "15 дни": "15 days",
+  "Днес": "Today",
+  "Невалиден брой потребители.": "Invalid user count.",
+  "Общ брой регистрирани потребители в Supabase Auth.": "Total registered users in Supabase Auth.",
+  "Грешка при зареждане на броя потребители.": "Error loading user count.",
+  "Нямаш достъп до административния панел.": "You do not have access to the admin panel.",
+  "Избери потребител...": "Select a user...",
+  "Грешка при зареждане на потребителите:": "Error loading users:",
+  "Намерени потребители:": "Users found:",
+  "Все още няма назначени помощник администратори.": "No assistant administrators have been assigned yet.",
+  "Грешка при зареждане на дневника:": "Error loading audit log:",
+  "Записани действия:": "Recorded actions:",
+  "Все още няма административни действия.": "No admin actions have been recorded yet.",
+  "Първо избери потребител.": "Select a user first.",
+  "Назначаването не беше потвърдено.": "The assignment was not confirmed.",
+  "Помощник администраторът е назначен успешно.": "Assistant administrator assigned successfully.",
+  "Неуспешно назначаване.": "Assignment failed.",
+  "Да премахна ли администраторските права на": "Remove administrator privileges from",
+  "този потребител": "this user",
+  "Премахването не беше потвърдено.": "The removal was not confirmed.",
+  "Правата на помощник администратора са премахнати.": "Assistant administrator privileges have been removed.",
+  "Неуспешно премахване.": "Removal failed.",
+  "Все още няма публикации.": "No posts yet.",
+  "Общо публикации:": "Total posts:",
+  "АРХИВИРАНА": "ARCHIVED",
+  "ПУБЛИКУВАНА": "PUBLISHED",
+  "ЧЕРНОВА": "DRAFT",
+  "· ЗАКАЧЕНА": "· PINNED",
+  "ВЪРНИ В НОВИНИ": "RESTORE TO NEWS",
+  "АРХИВИРАЙ": "ARCHIVE",
+  "ОТКАЧИ": "UNPIN",
+  "ЗАКАЧИ": "PIN",
+  "СКРИЙ": "HIDE",
+  "Попълни заглавие и съдържание.": "Enter a title and content.",
+  "Новината е запазена. Изпращане към Discord...": "News saved. Sending to Discord...",
+  "Липсва активна администраторска сесия. Влез отново в админ панела.": "No active administrator session. Log in to the admin panel again.",
+  "Новината е публикувана в сайта и Discord! 🇧🇬🇬🇧": "News published on the website and Discord!",
+  "Новината е в сайта, но Discord изпращането не успя:": "News is live on the website, but Discord delivery failed:",
+  "Новината е в сайта, но Supabase не върна ID. Discord не е извикан.": "News is live on the website, but Supabase did not return an ID. Discord was not called.",
+  "Публикацията е запазена.": "Post saved.",
+  "РЕДАКЦИЯ НА НОВИНА": "EDIT NEWS POST",
+  "Да изтрия ли тази публикация?": "Delete this post?",
+  "ТУРНИРЪТ Е ЗАВЪРШЕН": "TOURNAMENT COMPLETED",
+  "ВИЖ РЕЗУЛТАТИТЕ": "VIEW RESULTS",
+  "СЪЗДАЙ НОВ ТУРНИР": "CREATE NEW TOURNAMENT",
+  "Сесията е изтекла. Влез отново.": "Your session has expired. Please log in again.",
+  "Неуспешна промяна:": "Update failed:",
+  "· Подадена:": "· Submitted:",
+  "· Назначен:": "· Appointed:",
+  "Промените не са записани:": "Changes could not be saved:",
+  "Реакцията не беше запазена:": "Reaction could not be saved:",
+  "За да реагираш или коментираш,": "To react or comment,",
+  "@https://www.tiktok.com/@профил": "https://www.tiktok.com/@profile"
+});
   document.documentElement.lang = "en";
   const translated = new WeakSet();
   const skip = new Set(["SCRIPT","STYLE","NOSCRIPT","TEXTAREA"]);
@@ -809,6 +877,9 @@
     const trimmed = raw.trim();
     if (!trimmed) return;
     let english = dictionary[trimmed];
+    if (!english && trimmed.startsWith("Турнирът е създаден. Код:")) english = trimmed.replace("Турнирът е създаден. Код:", "Tournament created. Code:").replace("генериран автоматично", "generated automatically").replace(". Запис ID:", ". Record ID:");
+    if (!english && trimmed.startsWith("Сигурен ли си, че искаш да разблокираш")) english = trimmed.replace("Сигурен ли си, че искаш да разблокираш", "Are you sure you want to unblock");
+    if (!english && trimmed.startsWith("Да премахна ли администраторските права на")) english = trimmed.replace("Да премахна ли администраторските права на", "Remove administrator privileges from");
     if (!english && trimmed.startsWith("Мачове в схемата:")) english = trimmed.replace("Мачове в схемата:", "Matches in bracket:");
     if (!english && trimmed.startsWith("Схемата е генерирана:")) english = trimmed.replace("Схемата е генерирана:", "Bracket generated:");
     if (!english && trimmed.startsWith("Грешка при записване:")) english = trimmed.replace("Грешка при записване:", "Save error:");
