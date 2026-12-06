@@ -1215,7 +1215,7 @@ async function loadTeamBracketTournamentOptions(){
  const select=document.getElementById("teamBracketTournamentSelect");
  const generate=document.getElementById("generateTeamBracketButton");
  if(!select||!generate)return;
- const {data,error}=await db.rpc("sexsi_admin_list_tournaments");
+ const {data,error}=await db.rpc("sexsi_admin_reward_tournaments");
  if(error){document.getElementById("teamBracketMessage").textContent="Грешка: "+error.message;return;}
  const rows=Array.isArray(data)?data:[];
  const eligible=rows.filter(t=>Number(t.team_size)>1 && !["completed","cancelled"].includes(t.status));
