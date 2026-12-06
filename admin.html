@@ -1271,6 +1271,7 @@ if(createTournamentForm)createTournamentForm.addEventListener("submit",async eve
   const iso=id=>val(id)?new Date(val(id)).toISOString():null;
   const payload={
     name:val("newTournamentName").trim(),
+    game:val("newTournamentGame"),
     tournament_code:val("newTournamentCode").trim()||null,
     game_mode:val("newTournamentMode"),
     tournament_format:val("newTournamentMatchFormat"),
