@@ -121,7 +121,7 @@ const tournamentSupabase = window.supabase.createClient(
       badge.style.color=registrationOpen?"#48d98a":t.status==="live"?"#f0b34a":"#999";
       addText(card,"h3",t.name||"SEXSI TOURNAMENT");
       if(t.description)addText(card,"p",t.description);
-      addText(card,"p","Игра: STANDOFF 2");
+      addText(card,"p","Игра: "+(t.game||"STANDOFF 2"));
       addText(card,"p","Режим: "+String(t.game_mode||"").toUpperCase()+" · "+(t.tournament_format||"BO1"));
       addText(card,"p","Участие: "+(t.entry_type==="paid"?"ПЛАТЕНО · "+t.entry_fee:"БЕЗПЛАТНО"));
       if(t.team_size>1)addText(card,"p","Отбори: "+(t.max_teams||"—")+" · Играчи: "+(t.max_players||"—"));
