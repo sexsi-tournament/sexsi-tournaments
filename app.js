@@ -488,8 +488,6 @@ if (publishQuizControlButton) {
 
 /* SEXSI 2V2 CUP #001 TEAM REGISTRATION */
 async function loadSexsi2v2Panel() {
-  const matchmakingCard=document.getElementById("sexsi2v2MatchmakingCard");
-  if(matchmakingCard)matchmakingCard.hidden=true;
   const statusEl = document.getElementById("sexsi2v2Status");
   const details = document.getElementById("sexsi2v2TeamDetails");
   const form = document.getElementById("sexsi2v2CreateForm");
@@ -533,13 +531,6 @@ async function loadSexsi2v2Panel() {
       list.appendChild(item);
     });
     details.appendChild(list);
-    if(team.status==="pending_invite" && team.is_captain && matchmakingCard){
-      matchmakingCard.hidden=false;
-      const searchTeamName=document.getElementById("sexsi2v2SearchTeamName");
-      if(searchTeamName){searchTeamName.value=team.team_name;searchTeamName.readOnly=true;}
-      await loadSexsi2v2Matchmaking();
-    }
-
     if (team.status === "pending_invite" && team.is_captain && team.join_code) {
       const note = document.createElement("p");
       note.style.color = "#e9bd59";
@@ -573,7 +564,6 @@ async function loadSexsi2v2Panel() {
   } else if (tournament.registration_open) {
     form.style.display = "block";
     if (joinForm) joinForm.style.display = "block";
-    if(matchmakingCard){matchmakingCard.hidden=false;await loadSexsi2v2Matchmaking();}
   } else {
     const note = document.createElement("p");
     note.style.color = "#e9bd59";
@@ -706,158 +696,6 @@ if (sexsi2v2JoinForm) {
     }
   });
 }
-
-
-/* SEXSI 2V2 PLAYER MATCHMAKING */
-function teamupStatusText(status) {
-  return ({
-    not_logged_in:"Your session expired. Sign in again.",
-    registration_closed:"2V2 registration is currently closed.",
-    full:"All team places have been taken.",
-    game_id_missing:"Add your Standoff 2 Game ID first.",
-    discord_not_linked:"Connect your Discord account first.",
-    already_in_team:"You are already in a team.",
-    listing_unavailable:"This player is no longer available.",
-    own_listing:"You cannot request your own listing.",
-    invalid_team_name:"Team name must contain 3–24 characters.",
-    message_too_long:"Your message is too long.",
-    request_sent:"Request sent successfully.",
-    published:"Your listing is now visible.",
-    closed:"Your listing has been closed.",
-    declined:"Request declined.",
-    team_created:"Team created! Both players are now registered.",
-    request_unavailable:"This request is no longer available.",
-    not_request_owner:"Only the listing owner can respond.",
-    membership_conflict:"One player has already joined another team. Refresh and try again."
-  })[status] || ("Unexpected response: "+String(status||"unknown"));
-}
-
-async function loadSexsi2v2Matchmaking() {
-  const card=document.getElementById("sexsi2v2MatchmakingCard");
-  const form=document.getElementById("sexsi2v2SearchForm");
-  const own=document.getElementById("sexsi2v2MyListing");
-  const directory=document.getElementById("sexsi2v2SearchDirectory");
-  const inbox=document.getElementById("sexsi2v2SearchRequests");
-  const message=document.getElementById("sexsi2v2SearchMessage");
-  if(!card||!form||!own||!directory||!inbox)return;
-  card.hidden=false;
-  message.textContent="Loading player listings...";
-  own.replaceChildren(); directory.replaceChildren(); inbox.replaceChildren();
-  const [listRes,reqRes]=await Promise.all([
-    db.rpc("sexsi_2v2_list_player_searches"),
-    db.rpc("sexsi_2v2_get_my_search_requests")
-  ]);
-  if(listRes.error||reqRes.error){
-    message.textContent="Could not load teammate search: "+(listRes.error?.message||reqRes.error?.message);
-    return;
-  }
-  const req=reqRes.data||{};
-  const listing=req.my_listing;
-  form.hidden=listing?.status==="open";
-  if(listing?.status==="open"){
-    const p=document.createElement("p");
-    p.style.cssText="color:#65e69a;padding:10px;border:1px solid #287b58;border-radius:6px";
-    p.textContent="YOUR LISTING IS LIVE · "+listing.team_name+" · "+(listing.message||"Waiting for requests.");
-    own.appendChild(p);
-    const close=document.createElement("button");
-    close.type="button";close.textContent="CLOSE LISTING";close.style.background="#333";
-    close.onclick=async()=>{
-      close.disabled=true;
-      const {data,error}=await db.rpc("sexsi_2v2_close_player_search");
-      message.textContent=error?error.message:teamupStatusText(data?.status);
-      if(!error)await loadSexsi2v2Matchmaking();else close.disabled=false;
-    };
-    own.appendChild(close);
-  } else if(listing?.status==="matched"){
-    own.textContent="Your listing was matched. Check your team details above.";
-  } else if(listing?.status==="closed"){
-    own.textContent="Your previous listing is closed. You can publish a new one.";
-  }
-
-  const sent=req.sent||[];
-  const sentMap=new Map(sent.map(x=>[x.listing_id,x]));
-  const listings=Array.isArray(listRes.data)?listRes.data:[];
-  if(!listings.length){
-    const p=document.createElement("p");p.className="message";
-    p.textContent="No players are looking for a teammate yet. Be the first to publish.";
-    directory.appendChild(p);
-  }
-  listings.forEach(player=>{
-    const item=document.createElement("div");
-    item.style.cssText="padding:13px;border:1px solid #333;border-radius:7px;background:#111;margin:9px 0";
-    const title=document.createElement("strong");title.textContent=player.username+" · "+player.team_name;
-    const game=document.createElement("p");game.style.cssText="color:#aaa;font-size:12px;margin:6px 0";
-    game.textContent="Standoff 2 ID: "+(player.game_id||"Not provided");
-    const note=document.createElement("p");note.style.cssText="color:#ccc;font-size:13px;margin:6px 0";
-    note.textContent=player.message||"Looking for a teammate for the 2V2 tournament.";
-    const button=document.createElement("button");button.type="button";
-    const previous=sentMap.get(player.id);
-    button.textContent=previous?.status==="pending"?"REQUEST SENT":previous?.status==="accepted"?"TEAM MATCHED":"SEND TEAM REQUEST";
-    button.disabled=previous?.status==="pending"||previous?.status==="accepted";
-    button.onclick=async()=>{
-      button.disabled=true;
-      const {data,error}=await db.rpc("sexsi_2v2_send_search_request",{
-        p_listing_id:player.id,p_message:"I'd like to team up for the SEXSI 2V2 tournament."
-      });
-      if(error){message.textContent=error.message;button.disabled=false;}
-      else{message.textContent=teamupStatusText(data?.status);await loadSexsi2v2Matchmaking();}
-    };
-    item.append(title,game,note,button);directory.appendChild(item);
-  });
-
-  const received=(req.received||[]).filter(x=>x.status==="pending");
-  const heading=document.createElement("h4");
-  heading.textContent="REQUESTS RECEIVED ("+received.length+")";heading.style.margin="12px 0";
-  inbox.appendChild(heading);
-  if(!received.length){const p=document.createElement("p");p.className="message";p.textContent="No pending requests.";inbox.appendChild(p);}
-  received.forEach(r=>{
-    const item=document.createElement("div");
-    item.style.cssText="padding:12px;border:1px solid #333;border-radius:7px;margin:8px 0;background:#111";
-    const title=document.createElement("strong");title.textContent=r.username+" wants to team up";
-    const game=document.createElement("p");game.style.cssText="color:#aaa;font-size:12px;margin:6px 0";
-    game.textContent="Standoff 2 ID: "+(r.game_id||"Not provided");
-    const note=document.createElement("p");note.style.cssText="color:#ccc;font-size:13px";
-    note.textContent=r.message||"No message included.";
-    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
-    const accept=document.createElement("button");accept.type="button";accept.textContent="ACCEPT & CREATE TEAM";
-    const decline=document.createElement("button");decline.type="button";decline.textContent="DECLINE";decline.style.background="#333";
-    const respond=async yes=>{
-      accept.disabled=true;decline.disabled=true;
-      const {data,error}=await db.rpc("sexsi_2v2_respond_search_request",{p_request_id:r.id,p_accept:yes});
-      if(error){message.textContent=error.message;accept.disabled=false;decline.disabled=false;return;}
-      message.textContent=teamupStatusText(data?.status);
-      if(data?.status==="team_created")await loadSexsi2v2Panel();else await loadSexsi2v2Matchmaking();
-    };
-    accept.onclick=()=>respond(true);decline.onclick=()=>respond(false);
-    actions.append(accept,decline);item.append(title,game,note,actions);inbox.appendChild(item);
-  });
-  const sentTitle=document.createElement("h4");sentTitle.textContent="YOUR SENT REQUESTS";sentTitle.style.margin="18px 0 8px";
-  inbox.appendChild(sentTitle);
-  if(!sent.length){const p=document.createElement("p");p.className="message";p.textContent="You have not sent any requests.";inbox.appendChild(p);}
-  sent.slice(0,8).forEach(r=>{
-    const p=document.createElement("p");p.style.cssText="color:#bbb;font-size:13px;padding:6px 0;border-bottom:1px solid #292929";
-    p.textContent=r.team_name+" · "+r.username+" · "+r.status.toUpperCase();inbox.appendChild(p);
-  });
-  message.textContent="Players looking for a teammate: "+listings.length+" · Pending requests: "+received.length;
-}
-
-const sexsi2v2SearchForm=document.getElementById("sexsi2v2SearchForm");
-if(sexsi2v2SearchForm)sexsi2v2SearchForm.addEventListener("submit",async event=>{
-  event.preventDefault();
-  const button=sexsi2v2SearchForm.querySelector("button[type='submit']");
-  const message=document.getElementById("sexsi2v2SearchMessage");
-  button.disabled=true;
-  const {data,error}=await db.rpc("sexsi_2v2_publish_player_search",{
-    p_team_name:document.getElementById("sexsi2v2SearchTeamName").value.trim(),
-    p_message:document.getElementById("sexsi2v2SearchNote").value.trim()
-  });
-  if(error)message.textContent=error.message;
-  else{
-    message.textContent=teamupStatusText(data?.status);
-    if(data?.status==="published"){sexsi2v2SearchForm.reset();await loadSexsi2v2Matchmaking();}
-  }
-  button.disabled=false;
-});
 
 
 // ИЗХОД ОТ ПРОФИЛА
