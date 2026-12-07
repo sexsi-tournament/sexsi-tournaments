@@ -796,6 +796,17 @@ footer{
         </table>
       </div>
     </div>
+    <div class="panel">
+      <h3>ГЕНЕРИРАНЕ НА ОТБОРНА СХЕМА</h3>
+      <p class="section-description">Схемата се отключва при 16 регистрирани отбора. Генерирането е еднократно и използва потвърдените отбори.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <select id="admin2v2BracketTournament" class="admin-input" style="min-width:220px;flex:1">
+          <option value="">ЗАРЕЖДАНЕ НА ТУРНИРА...</option>
+        </select>
+        <button class="primary-button" id="admin2v2GenerateBracket" type="button" disabled>ГЕНЕРИРАЙ СХЕМА</button>
+      </div>
+      <p class="message" id="admin2v2BracketMessage" aria-live="polite">Събери 16 отбора, за да генерираш схемата.</p>
+    </div>
   </section>
 
   <section class="admin-view" id="create-tournamentPanel" data-owner-only hidden>
@@ -1493,6 +1504,7 @@ async function load2v2AdminTeams(){
   toggle.dataset.open=data.registration_open?"true":"false";
   toggle.disabled=false;
   message.textContent="Награден фонд: "+(data.prize_pool||"3000 GOLD")+" · "+teams.length+" активни отбора.";
+  await load2v2BracketControls(teams.length);
   list.replaceChildren();
   if(!teams.length){
     const row=document.createElement("tr"),cell=document.createElement("td");
@@ -1537,6 +1549,92 @@ async function remove2v2Team(teamId,teamName,button){
     button.disabled=false;
   }
 }
+
+async function load2v2BracketControls(teamCount){
+  const select=document.getElementById("admin2v2BracketTournament");
+  const button=document.getElementById("admin2v2GenerateBracket");
+  const message=document.getElementById("admin2v2BracketMessage");
+  if(!select||!button||!message)return;
+  button.disabled=true;
+  const {data,error}=await db.rpc("sexsi_admin_reward_tournaments");
+  if(error){message.textContent="Грешка при зареждане на турнирите: "+error.message;return;}
+  const tournaments=(Array.isArray(data)?data:[]).filter(t=>
+    Number(t.team_size)>1 &&
+    String(t.game_mode||"").toLowerCase()==="2v2" &&
+    !["completed","cancelled"].includes(t.status)
+  );
+  const previous=select.value;
+  select.replaceChildren();
+  const placeholder=document.createElement("option");
+  placeholder.value="";
+  placeholder.textContent="ИЗБЕРИ SEXSI 2V2 ТУРНИР";
+  select.appendChild(placeholder);
+  tournaments.forEach(t=>{
+    const option=document.createElement("option");
+    option.value=t.id;
+    option.textContent=t.name+" · "+t.status;
+    select.appendChild(option);
+  });
+  if(tournaments.some(t=>t.id===previous))select.value=previous;
+  else if(tournaments.length===1)select.value=tournaments[0].id;
+  if(!tournaments.length){
+    message.textContent="Не е намерен активен 2V2 турнир.";
+    return;
+  }
+  await sync2v2BracketButton(teamCount);
+}
+async function sync2v2BracketButton(teamCount){
+  const select=document.getElementById("admin2v2BracketTournament");
+  const button=document.getElementById("admin2v2GenerateBracket");
+  const message=document.getElementById("admin2v2BracketMessage");
+  if(!select||!button||!message)return;
+  button.disabled=true;
+  if(!select.value){
+    message.textContent="Избери активния 2V2 турнир.";
+    return;
+  }
+  if(Number(teamCount)!==16){
+    message.textContent="Необходими са точно 16 отбора. В момента: "+Number(teamCount||0)+"/16.";
+    return;
+  }
+  const {data,error}=await db.rpc("sexsi_get_public_team_bracket",{p_tournament_id:select.value});
+  if(error){
+    message.textContent="Неуспешна проверка на схемата: "+error.message;
+    return;
+  }
+  const matches=Array.isArray(data)?data:[];
+  if(matches.length){
+    button.textContent="СХЕМАТА Е ГЕНЕРИРАНА";
+    message.textContent="Схемата вече съществува. Намерени срещи: "+matches.length+". Повторно генериране е блокирано.";
+    return;
+  }
+  button.textContent="ГЕНЕРИРАЙ СХЕМА";
+  button.disabled=false;
+  message.textContent="16/16 отбора. Схемата е готова за генериране.";
+}
+document.getElementById("admin2v2BracketTournament")?.addEventListener("change",async()=>{
+  const countText=document.getElementById("admin2v2TeamCount")?.textContent||"";
+  const count=Number(countText.split("/")[0].trim());
+  await sync2v2BracketButton(count);
+});
+document.getElementById("admin2v2GenerateBracket")?.addEventListener("click",async()=>{
+  const select=document.getElementById("admin2v2BracketTournament");
+  const button=document.getElementById("admin2v2GenerateBracket");
+  const message=document.getElementById("admin2v2BracketMessage");
+  const tournamentId=select?.value;
+  if(!tournamentId||!button||!message)return;
+  if(!confirm("Потвърждаваш ли генерирането на схемата за 16-те отбора? Това действие не може да бъде повторено."))return;
+  button.disabled=true;
+  message.textContent="Генериране на схемата...";
+  const {data,error}=await db.rpc("sexsi_admin_generate_team_bracket",{p_tournament_id:tournamentId});
+  if(error){
+    message.textContent="Грешка при генериране: "+error.message;
+    button.disabled=false;
+    return;
+  }
+  button.textContent="СХЕМАТА Е ГЕНЕРИРАНА";
+  message.textContent="Успешно генерирана схема: "+(data?.teams??16)+" отбора, "+(data?.rounds??4)+" кръга, "+(data?.matches??15)+" мача.";
+});
 
 const admin2v2Refresh=document.getElementById("admin2v2Refresh");
 if(admin2v2Refresh)admin2v2Refresh.addEventListener("click",load2v2AdminTeams);
