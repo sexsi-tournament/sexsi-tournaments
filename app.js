@@ -706,7 +706,8 @@ if (sexsi2v2JoinForm) {
 function teamupStatusText(status) {
   return ({
     not_logged_in:"Your session expired. Sign in again.",
-    registration_closed:"2V2 registration is currently closed.",\n    full:"All team places have been taken.",
+    registration_closed:"2V2 registration is currently closed.",
+    full:"All team places have been taken.",
     game_id_missing:"Add your Standoff 2 Game ID first.",
     discord_not_linked:"Connect your Discord account first.",
     already_in_team:"You are already in a team.",
