@@ -488,7 +488,8 @@ if (publishQuizControlButton) {
 
 /* SEXSI 2V2 CUP #001 TEAM REGISTRATION */
 async function loadSexsi2v2Panel() {
-  const matchmakingCard=document.getElementById("sexsi2v2MatchmakingCard");\n  if(matchmakingCard)matchmakingCard.hidden=true;
+  const matchmakingCard=document.getElementById("sexsi2v2MatchmakingCard");
+  if(matchmakingCard)matchmakingCard.hidden=true;
   const statusEl = document.getElementById("sexsi2v2Status");
   const details = document.getElementById("sexsi2v2TeamDetails");
   const form = document.getElementById("sexsi2v2CreateForm");
