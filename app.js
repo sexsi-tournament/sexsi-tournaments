@@ -487,7 +487,8 @@ if (publishQuizControlButton) {
 
 
 /* SEXSI 2V2 CUP #001 TEAM REGISTRATION */
-async function loadSexsi2v2Panel() {\n  const matchmakingCard=document.getElementById("sexsi2v2MatchmakingCard");\n  if(matchmakingCard)matchmakingCard.hidden=true;
+async function loadSexsi2v2Panel() {
+  const matchmakingCard=document.getElementById("sexsi2v2MatchmakingCard");\n  if(matchmakingCard)matchmakingCard.hidden=true;
   const statusEl = document.getElementById("sexsi2v2Status");
   const details = document.getElementById("sexsi2v2TeamDetails");
   const form = document.getElementById("sexsi2v2CreateForm");
@@ -564,7 +565,8 @@ async function loadSexsi2v2Panel() {\n  const matchmakingCard=document.getElemen
     }
   } else if (tournament.registration_open) {
     form.style.display = "block";
-    if (joinForm) joinForm.style.display = "block";\n    if(matchmakingCard){matchmakingCard.hidden=false;await loadSexsi2v2Matchmaking();}
+    if (joinForm) joinForm.style.display = "block";
+    if(matchmakingCard){matchmakingCard.hidden=false;await loadSexsi2v2Matchmaking();}
   } else {
     const note = document.createElement("p");
     note.style.color = "#e9bd59";
@@ -849,7 +851,8 @@ if(sexsi2v2SearchForm)sexsi2v2SearchForm.addEventListener("submit",async event=>
   button.disabled=false;
 });
 
-\n// ИЗХОД ОТ ПРОФИЛА
+
+// ИЗХОД ОТ ПРОФИЛА
 document.getElementById("logoutButton").addEventListener("click", async function() {
   const { error } = await db.auth.signOut();
 
