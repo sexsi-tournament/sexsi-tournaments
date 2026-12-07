@@ -533,6 +533,12 @@ async function loadSexsi2v2Panel() {
       list.appendChild(item);
     });
     details.appendChild(list);
+    if(team.status==="pending_invite" && team.is_captain && matchmakingCard){
+      matchmakingCard.hidden=false;
+      const searchTeamName=document.getElementById("sexsi2v2SearchTeamName");
+      if(searchTeamName){searchTeamName.value=team.team_name;searchTeamName.readOnly=true;}
+      await loadSexsi2v2Matchmaking();
+    }
 
     if (team.status === "pending_invite" && team.is_captain && team.join_code) {
       const note = document.createElement("p");
