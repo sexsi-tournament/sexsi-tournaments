@@ -134,6 +134,26 @@ footer{padding:30px 7%;border-top:1px solid #292929;color:#777;font-size:12px}
       <button type="submit">JOIN TEAM</button>
       <p id="sexsi2v2JoinMessage" class="message" aria-live="polite" style="margin-top:10px"></p>
     </form>
+    <div id="sexsi2v2MatchmakingCard" hidden style="margin-top:20px;padding:18px;background:#101010;border:1px solid #287b58;border-radius:8px">
+      <h3 style="margin-top:0;color:#65e69a">LOOKING FOR A TEAMMATE</h3>
+      <p style="color:#aaa;font-size:13px;line-height:1.6">Can't find a partner? Publish your team name and eligible players can send you a request. When you accept, the site creates your team automatically.</p>
+      <form id="sexsi2v2SearchForm" style="margin-top:14px">
+        <h4>POST YOUR PLAYER LISTING</h4>
+        <input id="sexsi2v2SearchTeamName" type="text" minlength="3" maxlength="24" placeholder="Team name (3–24 characters)" required>
+        <textarea id="sexsi2v2SearchNote" maxlength="240" rows="2" placeholder="Optional: play style, availability, preferred role..." style="display:block;width:100%;padding:12px;margin:12px 0;background:#090909;border:1px solid #444;border-radius:5px;color:white;font:inherit;resize:vertical"></textarea>
+        <button type="submit">PUBLISH MY SEARCH</button>
+      </form>
+      <p id="sexsi2v2SearchMessage" class="message" aria-live="polite" style="margin:12px 0"></p>
+      <div id="sexsi2v2MyListing"></div>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid #333">
+        <h4>PLAYERS LOOKING FOR A TEAMMATE</h4>
+        <div id="sexsi2v2SearchDirectory"><p class="message">Loading...</p></div>
+      </div>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid #333">
+        <h4>TEAM REQUESTS</h4>
+        <div id="sexsi2v2SearchRequests"><p class="message">Loading...</p></div>
+      </div>
+    </div>
     <div id="sexsi2v2AdminControls" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid #383033">
       <strong>ADMINISTRATION</strong>
       <p id="sexsi2v2AdminStatus" class="message"></p>
