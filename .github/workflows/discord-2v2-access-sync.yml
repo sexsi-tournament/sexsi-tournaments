@@ -1,0 +1,28 @@
+name: SEXSI 2V2 private Discord chat sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  sync-private-channel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync registered 2V2 players and captains
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Missing SUPABASE_SERVICE_ROLE_KEY repository secret."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --max-time 180 \
+            -X POST \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            "https://fyxlwcoochsuzhqostpe.supabase.co/functions/v1/discord-2v2-access-sync"
