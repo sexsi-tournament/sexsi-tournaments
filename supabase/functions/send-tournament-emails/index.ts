@@ -54,13 +54,14 @@ async function sendEmail(
   }
 }
 
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
-    const token = authHeader.replace(/^Bearer\s+/i, "");
+    const token = authHeader.replace(/^Bearer\\s+/i, "");
     if (!token || token === authHeader) return reply({ error: "Unauthorized" }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -85,7 +86,15 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Forbidden: administrator only" }, 403);
     }
 
-    let payload: { tournament_id?: unknown; subject?: unknown; message?: unknown; dry_run?: unknown; test_only?: unknown; recipient_user_id?: unknown };
+    let payload: {
+      tournament_id?: unknown;
+      subject?: unknown;
+      message?: unknown;
+      dry_run?: unknown;
+      test_only?: unknown;
+      list_recipients?: unknown;
+      selected_user_ids?: unknown;
+    };
     try {
       payload = await req.json();
     } catch {
@@ -93,45 +102,25 @@ Deno.serve(async (req: Request) => {
     }
 
     const tournamentId = typeof payload.tournament_id === "string" ? payload.tournament_id.trim() : "";
+    const subject = typeof payload.subject === "string" ? payload.subject.trim() : "";
     const message = typeof payload.message === "string" ? payload.message.trim() : "";
     const dryRun = payload.dry_run === true;
     const testOnly = payload.test_only === true;
+    const listRecipients = payload.list_recipients === true;
 
-    const hasSingleRecipient = typeof payload.recipient_user_id === "string" && Boolean(payload.recipient_user_id.trim());
-    if (!tournamentId && !testOnly && !hasSingleRecipient) return reply({ error: "Tournament is required." }, 400);
-
-    if (!subject || subject.length > 180) return reply({ error: "Subject is required and must be at most 180 characters." }, 400);
-    if (!message || message.length > 10000) return reply({ error: "Message is required and must be at most 10000 characters." }, 400);
+    if (!testOnly && !tournamentId) return reply({ error: "Tournament is required." }, 400);
+    if (!listRecipients && (!subject || subject.length > 180)) {
+      return reply({ error: "Subject is required and must be at most 180 characters." }, 400);
+    }
+    if (!listRecipients && (!message || message.length > 10000)) {
+      return reply({ error: "Message is required and must be at most 10000 characters." }, 400);
+    }
 
     const config = { gmailUser, gmailPassword, fromName };
     const testRecipient = userData.user?.email?.trim() ?? "";
 
-    if (typeof payload.recipient_user_id === "string" && payload.recipient_user_id.trim()) {
-      if (testOnly) return reply({ error: "Single-recipient and test modes cannot be combined." }, 400);
-      const targetUserId = payload.recipient_user_id.trim();
-      const admin = createClient(supabaseUrl, serviceKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(targetUserId);
-      if (targetError || !targetData.user?.email) {
-        return reply({ error: "The selected player has no valid registered email address." }, 404);
-      }
-      const recipient = targetData.user.email.trim();
-      if (dryRun) {
-        return reply({ dry_run: true, single_recipient: true, provider, recipients_count: 1, recipient, message: "Recipient verified. No email sent." });
-      }
-      const result = await sendEmail(recipient, subject, message, config);
-      if (!result.ok) {
-        return reply({ error: "Gmail SMTP delivery failed.", detail: result.detail, single_recipient: true, sent: 0, failed: 1, recipients_count: 1 }, 502);
-      }
-      return reply({ single_recipient: true, provider, sent: 1, failed: 0, recipients_count: 1, recipient, provider_response: result.detail, message: "Email accepted by Gmail SMTP." });
-    }
-
     if (testOnly) {
       if (!testRecipient) return reply({ error: "Administrator account has no email address." }, 400);
-      if (dryRun) {
-        return reply({ dry_run: true, test_only: true, provider, recipients_count: 1, recipient: testRecipient, message: "Test preview only. No email sent." });
-      }
       const result = await sendEmail(testRecipient, subject, message, config);
       if (!result.ok) {
         return reply({ error: "Gmail SMTP test failed.", detail: result.detail, provider, sent: 0, failed: 1, recipients_count: 1 }, 502);
@@ -142,7 +131,6 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-
     const { data: tournament, error: tournamentError } = await admin
       .from("tournaments")
       .select("id,tournament_code,game_mode,team_size")
@@ -152,7 +140,7 @@ Deno.serve(async (req: Request) => {
     if (tournamentError) throw tournamentError;
     if (!tournament?.tournament_code) return reply({ error: "The selected tournament was not found." }, 404);
 
-    let userIds: string[] = [];
+    let eligibleUserIds: string[] = [];
     if (Number(tournament.team_size) > 1) {
       const { data: readyTeams, error: teamsError } = await admin
         .from("teams")
@@ -171,7 +159,7 @@ Deno.serve(async (req: Request) => {
           .in("team_id", teamIds);
 
         if (membersError) throw membersError;
-        userIds = [...new Set((members || []).map((member) => member.player_id).filter(Boolean))];
+        eligibleUserIds = [...new Set((members || []).map((member) => member.player_id).filter(Boolean))];
       }
     } else {
       const { data: registrations, error: registrationError } = await admin
@@ -180,27 +168,58 @@ Deno.serve(async (req: Request) => {
         .eq("tournament_id", tournament.tournament_code);
 
       if (registrationError) throw registrationError;
-      userIds = [...new Set((registrations || []).map((row) => row.user_id).filter(Boolean))];
+      eligibleUserIds = [...new Set((registrations || []).map((row) => row.user_id).filter(Boolean))];
     }
 
-    if (!userIds.length) return reply({ error: "No registered players found for this tournament." }, 404);
-    const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({
-      page: 1,
-      perPage: 1000,
-    });
+    if (!eligibleUserIds.length) return reply({ error: "No registered players found for this tournament." }, 404);
+
+    const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (usersError) throw usersError;
+    const eligibleSet = new Set(eligibleUserIds);
+    const eligibleUsers = usersData.users.filter((user) => eligibleSet.has(user.id));
+    const { data: profiles, error: profilesError } = await admin
+      .from("profiles")
+      .select("id,username,player_id")
+      .in("id", eligibleUserIds);
+    if (profilesError) throw profilesError;
 
-    const userMap = new Map(usersData.users.map((user) => [user.id, user]));
-    const recipients = userIds
-      .map((id) => userMap.get(id)?.email?.trim())
-      .filter((email): email is string => Boolean(email));
+    const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]));
+    const userMap = new Map(eligibleUsers.map((user) => [user.id, user]));
+    const recipientOptions = eligibleUserIds.map((userId) => {
+      const user = userMap.get(userId);
+      const profile = profileMap.get(userId);
+      return {
+        user_id: userId,
+        username: profile?.username || profile?.player_id || user?.user_metadata?.username || user?.email?.split("@")[0] || "Unknown player",
+        email: user?.email?.trim() || null,
+      };
+    }).sort((a, b) => a.username.localeCompare(b.username));
 
-    const uniqueRecipients = [...new Set(recipients.map((email) => email.toLowerCase()))];
-    if (uniqueRecipients.length !== userIds.length) {
+    if (listRecipients) {
       return reply({
-        error: "Recipient validation failed. At least one registered player has no email or duplicate email.",
-        registered_players: userIds.length,
-        valid_unique_emails: uniqueRecipients.length,
+        tournament_id: tournamentId,
+        eligible_count: recipientOptions.length,
+        recipients: recipientOptions,
+      });
+    }
+
+    if (!Array.isArray(payload.selected_user_ids) || payload.selected_user_ids.length === 0) {
+      return reply({ error: "Select at least one player. Bulk sending without explicit selection is disabled." }, 400);
+    }
+    if (payload.selected_user_ids.length > 500 || payload.selected_user_ids.some((id) => typeof id !== "string")) {
+      return reply({ error: "Invalid selected player list." }, 400);
+    }
+    const selectedIds = [...new Set((payload.selected_user_ids as string[]).map((id) => id.trim()).filter(Boolean))];
+    if (!selectedIds.length || selectedIds.some((id) => !eligibleSet.has(id))) {
+      return reply({ error: "One or more selected players are not registered for this tournament." }, 403);
+    }
+
+    const selectedRecipients = recipientOptions.filter((recipient) => selectedIds.includes(recipient.user_id));
+    const missingEmail = selectedRecipients.filter((recipient) => !recipient.email);
+    if (missingEmail.length) {
+      return reply({
+        error: "Some selected players do not have a registered email address. Remove them from the selection.",
+        players_without_email: missingEmail.map((player) => player.username),
       }, 409);
     }
 
@@ -209,15 +228,16 @@ Deno.serve(async (req: Request) => {
         dry_run: true,
         provider,
         tournament_id: tournamentId,
-        recipients_count: uniqueRecipients.length,
+        recipients_count: selectedRecipients.length,
+        recipients: selectedRecipients.map((recipient) => ({ username: recipient.username, email: recipient.email })),
         message: "Preview only. No emails were sent.",
       });
     }
 
     const results: { email: string; ok: boolean; detail?: string }[] = [];
-    for (const email of uniqueRecipients) {
-      const result = await sendEmail(email, subject, message, config);
-      results.push({ email, ok: result.ok, detail: result.ok ? undefined : result.detail });
+    for (const recipient of selectedRecipients) {
+      const result = await sendEmail(recipient.email!, subject, message, config);
+      results.push({ email: recipient.email!, ok: result.ok, detail: result.ok ? undefined : result.detail });
       await new Promise((resolve) => setTimeout(resolve, 600));
     }
 
@@ -226,7 +246,7 @@ Deno.serve(async (req: Request) => {
     return reply({
       provider,
       tournament_id: tournamentId,
-      recipients_count: uniqueRecipients.length,
+      recipients_count: selectedRecipients.length,
       sent,
       failed: failed.length,
       failures: failed,
