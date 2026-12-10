@@ -783,7 +783,18 @@ async function loadDiscordLinkStatus() {
     if (result === "not-in-server") {
       status.textContent = "This Discord account is not a member of SEXSI BG COMMUNITY. Join the server, then connect the correct Discord account.";
       status.style.color = "#ff7777";
-    } else if (!result) status.textContent = "Connect your Discord account to register for tournaments through Discord.";
+    } else if (result === "linked") {
+      status.textContent = "Discord connection is not active on this SEXSI profile. Please connect the correct Discord account.";
+      status.style.color = "#ff7777";
+      // Remove stale OAuth success parameters so they cannot display a false connected state later.
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("discord");
+      cleanUrl.searchParams.delete("discord_role");
+      window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    } else if (!result) {
+      status.textContent = "Connect your Discord account to register for tournaments through Discord.";
+      status.style.color = "#aaa";
+    }
     button.disabled = false;
   }
 }
