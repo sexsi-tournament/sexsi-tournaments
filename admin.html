@@ -1633,23 +1633,7 @@ document.getElementById("admin2v2GenerateBracket")?.addEventListener("click",asy
     return;
   }
   button.textContent="СХЕМАТА Е ГЕНЕРИРАНА";
-  message.textContent="Схемата е генерирана. Синхронизиране на Map Veto публикациите в Discord...";
-  try{
-    const {data:syncData,error:syncError}=await db.functions.invoke("discord-map-veto-publish",{body:{}});
-    if(syncError)throw syncError;
-    if(!syncData?.success){
-      const detail=Array.isArray(syncData?.failures)?syncData.failures.join(" · "):"Неуспешна Discord синхронизация.";
-      message.textContent="Схемата е генерирана успешно ("+(data?.teams??16)+" отбора, "+(data?.rounds??4)+" кръга, "+(data?.matches??15)+" мача), но Map Veto публикациите изискват проверка: "+detail;
-      message.style.color="#ff7777";
-    }else{
-      message.textContent="Схемата е генерирана успешно: "+(data?.teams??16)+" отбора, "+(data?.rounds??4)+" кръга, "+(data?.matches??15)+" мача. Discord Map Veto публикации: "+(syncData.posts??0)+".";
-      message.style.color="var(--green)";
-    }
-  }catch(syncError){
-    console.error("Discord Map Veto sync error:",syncError);
-    message.textContent="Схемата е генерирана успешно, но Discord Map Veto синхронизацията не беше потвърдена. Провери отново преди първия мач.";
-    message.style.color="#ff7777";
-  }
+  message.textContent="Схемата е генерирана успешно. Задай дата и час на всеки мач, за да бъде публикуван Map Veto в Discord.";
 });
 
 const admin2v2Refresh=document.getElementById("admin2v2Refresh");
