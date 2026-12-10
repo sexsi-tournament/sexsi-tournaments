@@ -31,3 +31,5 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Content-Type: application/json" \
             "https://fyxlwcoochsuzhqostpe.supabase.co/functions/v1/discord-2v2-access-sync"
+
+# Trigger one-time access sync after correcting H1zon's linked Discord profile.
