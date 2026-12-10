@@ -860,14 +860,14 @@ footer{
   <section class="admin-view" id="emailsPanel">
     <button class="secondary-button back-dashboard">← НАЗАД</button>
     <div class="section-title">ИМЕЙЛИ КЪМ ИГРАЧИТЕ</div>
-    <p class="section-description">Избери турнир, след това маркирай само играчите, до които искаш да изпратиш съобщението. Никой друг няма да получи имейл. Тестовият имейл се изпраща само до твоя администраторски адрес.</p>
+    <p class="section-description">Избери само играчите, до които искаш да изпратиш съобщението. Не е необходимо да избираш турнир. Тестовият имейл се изпраща само до твоя администраторски адрес.</p>
     <div class="panel">
       <p class="message" style="margin:0 0 14px">Списъкът включва всички играчи с профил в SEXSI TOURNAMENTS, независимо от турнира или отбора им.</p>
       <button class="secondary-button" id="refreshEmailPlayersButton" type="button" style="margin-bottom:12px">ОБНОВИ СПИСЪКА</button>
       <div style="margin:12px 0 18px;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:10px">
         <label for="emailPlayerSearch">ИЗБЕРИ ПОЛУЧАТЕЛИ</label>
         <input id="emailPlayerSearch" class="admin-input" placeholder="Търси играч по име или имейл..." style="width:100%;margin:8px 0 10px">
-        <p id="emailRecipientsCount" class="message">Първо избери турнир, за да заредиш участниците.</p>
+        <p id="emailRecipientsCount" class="message">Зареждане на всички регистрирани играчи...</p>
         <div id="emailRecipientsList" style="display:grid;gap:7px;max-height:300px;overflow:auto"></div>
       </div>
       <label for="tournamentEmailSubject">ТЕМА НА ИМЕЙЛА</label>
@@ -1503,7 +1503,7 @@ async function callTournamentEmailFunction(payload){
 }
 async function previewTournamentEmailRecipients(){
   const message=document.getElementById("tournamentEmailsMessage"),button=document.getElementById("previewTournamentEmailsButton"),payload=getTournamentEmailPayload();
-  if(!payload.tournament_id||!payload.subject||!payload.message){message.textContent="Избери турнир и попълни тема и съдържание.";return;}
+  if(!payload.tournament_id||!payload.subject||!payload.message){message.textContent="Попълни тема и съдържание и маркирай поне един получател.";return;}
   if(!payload.selected_user_ids.length){message.textContent="Маркирай поне един играч.";return;}
   button.disabled=true;message.textContent="Проверка на избраните получатели. Няма да бъде изпратен имейл...";
   try{const result=await callTournamentEmailFunction({...payload,dry_run:true});message.textContent="Проверката е успешна. Избрани получатели: "+result.recipients_count+". Нито един имейл не е изпратен.";}
@@ -1519,7 +1519,7 @@ async function sendTestTournamentEmail(){
 }
 async function sendTournamentEmails(){
   const message=document.getElementById("tournamentEmailsMessage"),button=document.getElementById("sendTournamentEmailsButton"),payload=getTournamentEmailPayload();
-  if(!payload.tournament_id||!payload.subject||!payload.message){message.textContent="Избери турнир и попълни тема и съдържание.";return;}
+  if(!payload.subject||!payload.message){message.textContent="Попълни тема и съдържание.";return;}
   if(!payload.selected_user_ids.length){message.textContent="Маркирай поне един играч. Няма да бъде изпратен имейл до всички автоматично.";return;}
   if(!confirm("ПОТВЪРЖДЕНИЕ\n\nЩе изпратиш имейл само до "+payload.selected_user_ids.length+" избрани играчи.\n\nПродължаваме ли?"))return;
   button.disabled=true;message.textContent="Изпращане само до избраните играчи...";
