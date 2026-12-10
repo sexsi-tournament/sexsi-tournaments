@@ -94,6 +94,7 @@ Deno.serve(async (req: Request) => {
       test_only?: unknown;
       list_recipients?: unknown;
       selected_user_ids?: unknown;
+      global_players?: unknown;
     };
     try {
       payload = await req.json();
@@ -101,6 +102,7 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Invalid JSON body" }, 400);
     }
 
+    const globalPlayers = payload.global_players === true;
     const tournamentId = typeof payload.tournament_id === "string" ? payload.tournament_id.trim() : "";
     const subject = typeof payload.subject === "string" ? payload.subject.trim() : "";
     const message = typeof payload.message === "string" ? payload.message.trim() : "";
@@ -108,7 +110,7 @@ Deno.serve(async (req: Request) => {
     const testOnly = payload.test_only === true;
     const listRecipients = payload.list_recipients === true;
 
-    if (!testOnly && !tournamentId) return reply({ error: "Tournament is required." }, 400);
+    if (!testOnly && !globalPlayers && !tournamentId) return reply({ error: "Tournament is required." }, 400);
     if (!listRecipients && (!subject || subject.length > 180)) {
       return reply({ error: "Subject is required and must be at most 180 characters." }, 400);
     }
@@ -131,44 +133,52 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: tournament, error: tournamentError } = await admin
-      .from("tournaments")
-      .select("id,tournament_code,game_mode,team_size")
-      .eq("id", tournamentId)
-      .maybeSingle();
-
-    if (tournamentError) throw tournamentError;
-    if (!tournament?.tournament_code) return reply({ error: "The selected tournament was not found." }, 404);
-
     let eligibleUserIds: string[] = [];
-    if (Number(tournament.team_size) > 1) {
-      const { data: readyTeams, error: teamsError } = await admin
-        .from("teams")
-        .select("id")
-        .eq("tournament_code", tournament.tournament_code)
-        .eq("status", "ready");
+    let tournament: { tournament_code: string; game_mode: string | null; team_size: number | null } | null = null;
 
-      if (teamsError) throw teamsError;
-      const teamIds = (readyTeams || []).map((team) => team.id).filter(Boolean);
-      if (teamIds.length) {
-        const { data: members, error: membersError } = await admin
-          .from("team_members")
-          .select("player_id")
-          .eq("tournament_code", tournament.tournament_code)
-          .eq("member_status", "accepted")
-          .in("team_id", teamIds);
-
-        if (membersError) throw membersError;
-        eligibleUserIds = [...new Set((members || []).map((member) => member.player_id).filter(Boolean))];
-      }
+    if (globalPlayers) {
+      const { data: profiles, error: profilesError } = await admin
+        .from("profiles")
+        .select("id");
+      if (profilesError) throw profilesError;
+      eligibleUserIds = [...new Set((profiles || []).map((profile) => profile.id).filter(Boolean))];
     } else {
-      const { data: registrations, error: registrationError } = await admin
-        .from("tournament_registrations")
-        .select("user_id")
-        .eq("tournament_id", tournament.tournament_code);
+      const { data: foundTournament, error: tournamentError } = await admin
+        .from("tournaments")
+        .select("id,tournament_code,game_mode,team_size")
+        .eq("id", tournamentId)
+        .maybeSingle();
 
-      if (registrationError) throw registrationError;
-      eligibleUserIds = [...new Set((registrations || []).map((row) => row.user_id).filter(Boolean))];
+      if (tournamentError) throw tournamentError;
+      if (!foundTournament?.tournament_code) return reply({ error: "The selected tournament was not found." }, 404);
+      tournament = foundTournament;
+
+      if (Number(tournament.team_size) > 1) {
+        const { data: readyTeams, error: teamsError } = await admin
+          .from("teams")
+          .select("id")
+          .eq("tournament_code", tournament.tournament_code)
+          .eq("status", "ready");
+        if (teamsError) throw teamsError;
+        const teamIds = (readyTeams || []).map((team) => team.id).filter(Boolean);
+        if (teamIds.length) {
+          const { data: members, error: membersError } = await admin
+            .from("team_members")
+            .select("player_id")
+            .eq("tournament_code", tournament.tournament_code)
+            .eq("member_status", "accepted")
+            .in("team_id", teamIds);
+          if (membersError) throw membersError;
+          eligibleUserIds = [...new Set((members || []).map((member) => member.player_id).filter(Boolean))];
+        }
+      } else {
+        const { data: registrations, error: registrationError } = await admin
+          .from("tournament_registrations")
+          .select("user_id")
+          .eq("tournament_id", tournament.tournament_code);
+        if (registrationError) throw registrationError;
+        eligibleUserIds = [...new Set((registrations || []).map((row) => row.user_id).filter(Boolean))];
+      }
     }
 
     if (!eligibleUserIds.length) return reply({ error: "No registered players found for this tournament." }, 404);
@@ -197,7 +207,8 @@ Deno.serve(async (req: Request) => {
 
     if (listRecipients) {
       return reply({
-        tournament_id: tournamentId,
+        scope: globalPlayers ? "all_registered_players" : "tournament",
+        tournament_id: globalPlayers ? null : tournamentId,
         eligible_count: recipientOptions.length,
         recipients: recipientOptions,
       });
@@ -227,7 +238,8 @@ Deno.serve(async (req: Request) => {
       return reply({
         dry_run: true,
         provider,
-        tournament_id: tournamentId,
+        scope: globalPlayers ? "all_registered_players" : "tournament",
+        tournament_id: globalPlayers ? null : tournamentId,
         recipients_count: selectedRecipients.length,
         recipients: selectedRecipients.map((recipient) => ({ username: recipient.username, email: recipient.email })),
         message: "Preview only. No emails were sent.",
@@ -245,7 +257,8 @@ Deno.serve(async (req: Request) => {
     const failed = results.filter((result) => !result.ok);
     return reply({
       provider,
-      tournament_id: tournamentId,
+      scope: globalPlayers ? "all_registered_players" : "tournament",
+      tournament_id: globalPlayers ? null : tournamentId,
       recipients_count: selectedRecipients.length,
       sent,
       failed: failed.length,
