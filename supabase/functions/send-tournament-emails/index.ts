@@ -97,7 +97,8 @@ Deno.serve(async (req: Request) => {
     const dryRun = payload.dry_run === true;
     const testOnly = payload.test_only === true;
 
-    if (!tournamentId && !testOnly) return reply({ error: "Tournament is required." }, 400);
+    const hasSingleRecipient = typeof payload.recipient_user_id === "string" && Boolean(payload.recipient_user_id.trim());
+    if (!tournamentId && !testOnly && !hasSingleRecipient) return reply({ error: "Tournament is required." }, 400);
 
     if (!subject || subject.length > 180) return reply({ error: "Subject is required and must be at most 180 characters." }, 400);
     if (!message || message.length > 10000) return reply({ error: "Message is required and must be at most 10000 characters." }, 400);
@@ -142,15 +143,47 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: registrations, error: registrationError } = await admin
-      .from("tournament_registrations")
-      .select("user_id")
-      .eq("tournament_id", tournamentId);
+    const { data: tournament, error: tournamentError } = await admin
+      .from("tournaments")
+      .select("id,tournament_code,game_mode,team_size")
+      .eq("id", tournamentId)
+      .maybeSingle();
 
-    if (registrationError) throw registrationError;
-    if (!registrations?.length) return reply({ error: "No registrations found for this tournament." }, 404);
+    if (tournamentError) throw tournamentError;
+    if (!tournament?.tournament_code) return reply({ error: "The selected tournament was not found." }, 404);
 
-    const userIds = [...new Set(registrations.map((row) => row.user_id).filter(Boolean))];
+    let userIds: string[] = [];
+    if (Number(tournament.team_size) > 1) {
+      const { data: readyTeams, error: teamsError } = await admin
+        .from("teams")
+        .select("id")
+        .eq("tournament_code", tournament.tournament_code)
+        .eq("status", "ready");
+
+      if (teamsError) throw teamsError;
+      const teamIds = (readyTeams || []).map((team) => team.id).filter(Boolean);
+      if (teamIds.length) {
+        const { data: members, error: membersError } = await admin
+          .from("team_members")
+          .select("player_id")
+          .eq("tournament_code", tournament.tournament_code)
+          .eq("member_status", "accepted")
+          .in("team_id", teamIds);
+
+        if (membersError) throw membersError;
+        userIds = [...new Set((members || []).map((member) => member.player_id).filter(Boolean))];
+      }
+    } else {
+      const { data: registrations, error: registrationError } = await admin
+        .from("tournament_registrations")
+        .select("user_id")
+        .eq("tournament_id", tournament.tournament_code);
+
+      if (registrationError) throw registrationError;
+      userIds = [...new Set((registrations || []).map((row) => row.user_id).filter(Boolean))];
+    }
+
+    if (!userIds.length) return reply({ error: "No registered players found for this tournament." }, 404);
     const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({
       page: 1,
       perPage: 1000,
