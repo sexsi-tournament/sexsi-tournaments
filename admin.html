@@ -860,10 +860,16 @@ footer{
   <section class="admin-view" id="emailsPanel">
     <button class="secondary-button back-dashboard">← НАЗАД</button>
     <div class="section-title">ИМЕЙЛИ КЪМ ИГРАЧИТЕ</div>
-    <p class="section-description">Изпращай официални съобщения до участниците в избран турнир. Първо можеш да провериш получателите, а тестовият имейл се изпраща само до имейла на администраторския акаунт.</p>
+    <p class="section-description">Избери турнир, след това маркирай само играчите, до които искаш да изпратиш съобщението. Никой друг няма да получи имейл. Тестовият имейл се изпраща само до твоя администраторски адрес.</p>
     <div class="panel">
       <label for="emailTournamentSelect">ИЗБЕРИ ТУРНИР</label>
       <select id="emailTournamentSelect" class="admin-input" style="width:100%;margin:8px 0 14px"><option value="">ЗАРЕЖДАНЕ...</option></select>
+      <div style="margin:12px 0 18px;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:10px">
+        <label for="emailPlayerSearch">ИЗБЕРИ ПОЛУЧАТЕЛИ</label>
+        <input id="emailPlayerSearch" class="admin-input" placeholder="Търси играч по име или имейл..." style="width:100%;margin:8px 0 10px">
+        <p id="emailRecipientsCount" class="message">Първо избери турнир, за да заредиш участниците.</p>
+        <div id="emailRecipientsList" style="display:grid;gap:7px;max-height:300px;overflow:auto"></div>
+      </div>
       <label for="tournamentEmailSubject">ТЕМА НА ИМЕЙЛА</label>
       <input id="tournamentEmailSubject" class="admin-input" maxlength="180" placeholder="SEXSI TOURNAMENTS · Tournament update" style="width:100%;margin:8px 0 14px">
       <label for="tournamentEmailMessage">СЪДЪРЖАНИЕ</label>
@@ -1437,7 +1443,9 @@ const refreshAdminRewardsButton=document.getElementById("refreshAdminRewardsButt
 if(refreshAdminRewardsButton)refreshAdminRewardsButton.addEventListener("click",loadAdminRewards);
 
 
+
 /* TOURNAMENT EMAILS */
+let emailEligiblePlayers=[];
 async function loadEmailTournamentOptions(){
   const select=document.getElementById("emailTournamentSelect"),message=document.getElementById("tournamentEmailsMessage");
   if(!select||!message)return;
@@ -1446,20 +1454,65 @@ async function loadEmailTournamentOptions(){
   if(error){message.textContent="Грешка при зареждане на турнирите: "+error.message;return;}
   const rows=Array.isArray(data)?data:[];
   rows.forEach(t=>{const option=document.createElement("option");option.value=t.id;option.textContent=(t.name||t.tournament_code||"Tournament")+" · "+String(t.game_mode||"").toUpperCase()+" · "+(t.status||"");select.appendChild(option);});
-  message.textContent=rows.length?"Налични турнири: "+rows.length+". Избери турнир, попълни съобщението и провери получателите.":"Няма намерени турнири.";
+  emailEligiblePlayers=[];renderEmailRecipients();
+  message.textContent=rows.length?"Избери турнир, след което маркирай конкретните играчи.":"Няма намерени турнири.";
 }
-function getTournamentEmailPayload(){return {tournament_id:document.getElementById("emailTournamentSelect")?.value||"",subject:document.getElementById("tournamentEmailSubject")?.value.trim()||"",message:document.getElementById("tournamentEmailMessage")?.value.trim()||""};}
+function renderEmailRecipients(){
+  const list=document.getElementById("emailRecipientsList"),count=document.getElementById("emailRecipientsCount"),search=(document.getElementById("emailPlayerSearch")?.value||"").trim().toLowerCase();
+  if(!list||!count)return;
+  list.replaceChildren();
+  const filtered=emailEligiblePlayers.filter(p=>(p.username+" "+(p.email||"")).toLowerCase().includes(search));
+  filtered.forEach(player=>{
+    const label=document.createElement("label");
+    label.style.cssText="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:8px;cursor:pointer";
+    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.value=player.user_id;checkbox.className="email-recipient-checkbox";checkbox.disabled=!player.email;
+    const saved=document.getElementById("emailRecipientsList")?.querySelector('input[value="'+player.user_id+'"]');
+    checkbox.checked=Boolean(saved?.checked);
+    const details=document.createElement("span");details.style.cssText="display:flex;flex-direction:column;min-width:0";
+    const name=document.createElement("strong");name.textContent=player.username||"Unknown player";
+    const email=document.createElement("small");email.textContent=player.email||"НЯМА РЕГИСТРИРАН ИМЕЙЛ";email.style.color=player.email?"#aaa":"#ff7777";
+    details.append(name,email);label.append(checkbox,details);list.appendChild(label);
+  });
+  const selected=list.querySelectorAll(".email-recipient-checkbox:checked").length;
+  count.textContent="Избрани: "+selected+" · Участници с имейл: "+emailEligiblePlayers.filter(p=>p.email).length+" · Общо: "+emailEligiblePlayers.length;
+}
+async function loadEmailTournamentRecipients(){
+  const tournamentId=document.getElementById("emailTournamentSelect")?.value||"",message=document.getElementById("tournamentEmailsMessage"),list=document.getElementById("emailRecipientsList"),count=document.getElementById("emailRecipientsCount");
+  emailEligiblePlayers=[];renderEmailRecipients();
+  if(!tournamentId){if(count)count.textContent="Първо избери турнир, за да заредиш участниците.";return;}
+  if(list)list.textContent="Зареждане на участниците...";
+  if(message)message.textContent="Зареждане на списъка с участници...";
+  try{
+    const result=await callTournamentEmailFunction({tournament_id:tournamentId,list_recipients:true});
+    emailEligiblePlayers=Array.isArray(result.recipients)?result.recipients:[];
+    renderEmailRecipients();
+    if(message)message.textContent=emailEligiblePlayers.length?"Маркирай само хората, които трябва да получат имейла.":"Няма участници за този турнир.";
+  }catch(error){if(list)list.replaceChildren();if(message)message.textContent="Грешка при зареждане на играчите: "+error.message;}
+}
+function getTournamentEmailPayload(){
+  return {
+    tournament_id:document.getElementById("emailTournamentSelect")?.value||"",
+    subject:document.getElementById("tournamentEmailSubject")?.value.trim()||"",
+    message:document.getElementById("tournamentEmailMessage")?.value.trim()||"",
+    selected_user_ids:[...document.querySelectorAll("#emailRecipientsList .email-recipient-checkbox:checked")].map(input=>input.value)
+  };
+}
 async function callTournamentEmailFunction(payload){
   const {data,error}=await db.functions.invoke("send-tournament-emails",{body:payload});
-  if(error)throw new Error(data?.error||error.message||"Email request failed.");
+  if(error){
+    let detail=error.message||"Email request failed.";
+    try{const body=await error.context?.json();if(body?.error)detail=body.error+(body.detail?": "+body.detail:"");}catch{}
+    throw new Error(detail);
+  }
   if(data?.error)throw new Error(data.error+(data.detail?": "+data.detail:""));
   return data;
 }
 async function previewTournamentEmailRecipients(){
   const message=document.getElementById("tournamentEmailsMessage"),button=document.getElementById("previewTournamentEmailsButton"),payload=getTournamentEmailPayload();
   if(!payload.tournament_id||!payload.subject||!payload.message){message.textContent="Избери турнир и попълни тема и съдържание.";return;}
-  button.disabled=true;message.textContent="Проверка на получателите. Няма да бъде изпратен имейл...";
-  try{const result=await callTournamentEmailFunction({...payload,dry_run:true});message.textContent="Проверката е успешна. Получатели: "+result.recipients_count+". Нито един имейл не е изпратен.";}
+  if(!payload.selected_user_ids.length){message.textContent="Маркирай поне един играч.";return;}
+  button.disabled=true;message.textContent="Проверка на избраните получатели. Няма да бъде изпратен имейл...";
+  try{const result=await callTournamentEmailFunction({...payload,dry_run:true});message.textContent="Проверката е успешна. Избрани получатели: "+result.recipients_count+". Нито един имейл не е изпратен.";}
   catch(error){message.textContent="Грешка при проверката: "+error.message;}finally{button.disabled=false;}
 }
 async function sendTestTournamentEmail(){
@@ -1473,12 +1526,15 @@ async function sendTestTournamentEmail(){
 async function sendTournamentEmails(){
   const message=document.getElementById("tournamentEmailsMessage"),button=document.getElementById("sendTournamentEmailsButton"),payload=getTournamentEmailPayload();
   if(!payload.tournament_id||!payload.subject||!payload.message){message.textContent="Избери турнир и попълни тема и съдържание.";return;}
-  const selected=document.getElementById("emailTournamentSelect")?.selectedOptions?.[0]?.textContent||"избрания турнир";
-  if(!confirm("ПОТВЪРЖДЕНИЕ\n\nЩе изпратиш имейл до всички регистрирани участници в "+selected+".\n\nПродължаваме ли?"))return;
-  button.disabled=true;message.textContent="Изпращане на имейлите. Не затваряй страницата...";
-  try{const result=await callTournamentEmailFunction(payload);message.textContent="Изпращането приключи. Успешно: "+result.sent+" · Неуспешно: "+result.failed+" · Общо получатели: "+result.recipients_count+".";if(Array.isArray(result.failures)&&result.failures.length)message.textContent+=" Неуспешни адреси: "+result.failures.map(x=>x.email).join(", ");}
+  if(!payload.selected_user_ids.length){message.textContent="Маркирай поне един играч. Няма да бъде изпратен имейл до всички автоматично.";return;}
+  if(!confirm("ПОТВЪРЖДЕНИЕ\n\nЩе изпратиш имейл само до "+payload.selected_user_ids.length+" избрани играчи.\n\nПродължаваме ли?"))return;
+  button.disabled=true;message.textContent="Изпращане само до избраните играчи...";
+  try{const result=await callTournamentEmailFunction(payload);message.textContent="Изпращането приключи. Успешно: "+result.sent+" · Неуспешно: "+result.failed+" · Избрани получатели: "+result.recipients_count+".";if(Array.isArray(result.failures)&&result.failures.length)message.textContent+=" Неуспешни адреси: "+result.failures.map(x=>x.email).join(", ");}
   catch(error){message.textContent="Грешка при изпращането: "+error.message;}finally{button.disabled=false;}
 }
+document.getElementById("emailTournamentSelect")?.addEventListener("change",loadEmailTournamentRecipients);
+document.getElementById("emailPlayerSearch")?.addEventListener("input",renderEmailRecipients);
+document.getElementById("emailRecipientsList")?.addEventListener("change",renderEmailRecipients);
 document.getElementById("previewTournamentEmailsButton")?.addEventListener("click",previewTournamentEmailRecipients);
 document.getElementById("sendTestTournamentEmailButton")?.addEventListener("click",sendTestTournamentEmail);
 document.getElementById("sendTournamentEmailsButton")?.addEventListener("click",sendTournamentEmails);
