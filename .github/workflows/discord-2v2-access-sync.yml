@@ -2,6 +2,11 @@ name: SEXSI 2V2 private Discord chat sync
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/discord-2v2-access-sync.yml"
   schedule:
     - cron: "*/5 * * * *"
 
