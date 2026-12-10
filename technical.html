@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<meta name="robots" content="noindex,nofollow">
+<title>Technical Staff | SEXSI TOURNAMENTS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif}
+header{padding:18px 6%;border-bottom:1px solid #292929;display:flex;justify-content:space-between;align-items:center}
+.logo{color:#fff;text-decoration:none;font-size:24px;font-weight:1000;letter-spacing:2px}
+.logo span{color:#ed252d}
+main{max-width:980px;margin:0 auto;padding:36px 6% 60px}
+h1{font-size:clamp(26px,5vw,40px);margin:0 0 8px}
+.muted{color:#999;line-height:1.6}
+.panel{margin-top:24px;padding:22px;background:#141414;border:1px solid #343434;border-radius:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #292929}
+.row:last-child{border-bottom:0}
+.status{font-size:11px;font-weight:900;letter-spacing:.7px;padding:6px 9px;border-radius:5px;background:#242424;color:#aaa}
+.status.ok{background:#10291d;color:#65e49a}
+.status.missing{background:#351316;color:#ff747a}
+button{margin-top:18px;padding:12px 18px;border:0;border-radius:6px;background:#ed252d;color:#fff;font-weight:900;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#message{min-height:22px;color:#aaa;line-height:1.5}
+.notice{margin-top:18px;padding:14px;border:1px solid #493b20;background:#211b10;border-radius:7px;color:#d9c18d;font-size:12px;line-height:1.6}
+footer{padding:24px 6%;border-top:1px solid #292929;color:#777;font-size:11px;text-align:center}
+</style>
+</head>
+<body>
+<header><a class="logo" href="index.html">SEXSI<span>.</span></a><a href="profile.html" style="color:#aaa;text-decoration:none;font-size:12px">MY PROFILE</a></header>
+<main>
+<h1>TECHNICAL STAFF PANEL</h1>
+<p class="muted">Read-only system checks for authorized SEXSI Technical Staff members.</p>
+<div class="panel">
+  <div class="row"><strong>Access status</strong><span id="accessStatus" class="status">CHECKING</span></div>
+  <div class="row"><strong>Staff role</strong><span id="roleValue" class="muted">—</span></div>
+  <div class="row"><strong>Last check</strong><span id="checkedAt" class="muted">—</span></div>
+  <div id="checks" aria-live="polite"><p class="muted">Checking system components...</p></div>
+  <button id="refreshButton" type="button">RUN CHECKS AGAIN</button>
+  <p id="message" aria-live="polite"></p>
+</div>
+<div class="notice"><strong>Permission boundary:</strong> This panel is read-only. It does not provide access to source code, GitHub, Supabase SQL, secrets, player email addresses, passwords, tournament administration, match results, rewards, or staff management. Report technical problems to the site owner.</div>
+</main>
+<footer>SEXSI TOURNAMENTS © 2026 · TECHNICAL STAFF</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  "use strict";
+  const client=window.supabase.createClient(
+    "https://fyxlwcoochsuzhqostpe.supabase.co",
+    "sb_publishable_B_y2VUBIRuOdtN_57EJplQ_e-xoC5YP",
+    {auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}}
+  );
+  const button=document.getElementById("refreshButton");
+  const message=document.getElementById("message");
+  const checksRoot=document.getElementById("checks");
+  function setStatus(text,kind){
+    const el=document.getElementById("accessStatus");
+    el.textContent=text;
+    el.className="status"+(kind?" "+kind:"");
+  }
+  function showChecks(items){
+    checksRoot.replaceChildren();
+    (Array.isArray(items)?items:[]).forEach(function(item){
+      const row=document.createElement("div");
+      row.className="row";
+      const name=document.createElement("strong");
+      name.textContent=String(item.name||"System check");
+      const status=document.createElement("span");
+      status.className="status "+(item.status==="ok"?"ok":"missing");
+      status.textContent=item.status==="ok"?"OPERATIONAL":"MISSING";
+      row.append(name,status);
+      checksRoot.appendChild(row);
+    });
+  }
+  async function runChecks(){
+    button.disabled=true;
+    message.textContent="Running read-only checks...";
+    checksRoot.replaceChildren();
+    try{
+      const sessionResult=await client.auth.getSession();
+      if(sessionResult.error||!sessionResult.data.session){
+        window.location.replace("profile.html");
+        return;
+      }
+      const result=await client.rpc("sexsi_technical_staff_get_status");
+      if(result.error||!result.data?.authorized){
+        setStatus("ACCESS DENIED","missing");
+        document.getElementById("roleValue").textContent="No active Technical Staff permission";
+        document.getElementById("checkedAt").textContent="—";
+        message.textContent="This account is not authorized to use the Technical Staff panel.";
+        return;
+      }
+      setStatus("AUTHORIZED","ok");
+      document.getElementById("roleValue").textContent=result.data.role||"Technical Staff";
+      document.getElementById("checkedAt").textContent=result.data.checked_at?new Date(result.data.checked_at).toLocaleString():"—";
+      showChecks(result.data.checks);
+      message.textContent="Checks completed. This panel does not modify site data.";
+    }catch(error){
+      setStatus("CHECK FAILED","missing");
+      message.textContent="Could not complete the checks. Please report this to the site owner.";
+      console.error("Technical staff checks failed:",error);
+    }finally{
+      button.disabled=false;
+    }
+  }
+  button.addEventListener("click",runChecks);
+  runChecks();
+})();
+</script>
+</body>
+</html>
