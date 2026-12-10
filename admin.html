@@ -1253,6 +1253,23 @@ async function loadTeamBracketMatches(){
   if(!teams[0].id||!teams[1].id){const p=document.createElement("p");p.textContent="Очаква победител от предходния кръг.";card.appendChild(p);root.appendChild(card);return;}
   const status=document.createElement("p");status.textContent=m.status==="completed"?"ЗАВЪРШЕН · "+m.score_team1+":"+m.score_team2:"ЧАКА РЕЗУЛТАТ";card.appendChild(status);
   if(m.status!=="completed"){
+   const scheduleBox=document.createElement("div");scheduleBox.style.display="grid";scheduleBox.style.gridTemplateColumns="minmax(0,1fr) auto";scheduleBox.style.gap="8px";scheduleBox.style.alignItems="center";scheduleBox.style.margin="10px 0";scheduleBox.style.padding="10px";scheduleBox.style.border="1px solid #444";scheduleBox.style.borderRadius="8px";
+   const scheduleInput=document.createElement("input");scheduleInput.type="datetime-local";scheduleInput.className="admin-input";scheduleInput.required=true;
+   if(m.scheduled_at){const d=new Date(m.scheduled_at);const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);scheduleInput.value=local.toISOString().slice(0,16);}
+   const scheduleButton=document.createElement("button");scheduleButton.type="button";scheduleButton.className="secondary-button";scheduleButton.textContent=m.scheduled_at?"ПРОМЕНИ ДАТА/ЧАС":"ЗАДАЙ ДАТА И ЧАС";
+   scheduleButton.addEventListener("click",async()=>{
+    if(!scheduleInput.value){msg.textContent="Избери дата и час за мача.";return;}
+    const scheduledAt=new Date(scheduleInput.value);
+    if(Number.isNaN(scheduledAt.getTime())){msg.textContent="Невалидна дата или час.";return;}
+    scheduleButton.disabled=true;msg.textContent="Запазване на графика и изпращане на Map Veto...";
+    const {error:scheduleError}=await db.rpc("sexsi_admin_set_team_match_schedule",{p_match_id:m.id,p_scheduled_at:scheduledAt.toISOString()});
+    if(scheduleError){msg.textContent="Грешка при задаване на графика: "+scheduleError.message;scheduleButton.disabled=false;return;}
+    msg.textContent="Датата и часът са записани. Discord Map Veto публикацията се изпраща за този мач.";
+    await loadTeamBracketMatches();
+   });
+   scheduleBox.append(scheduleInput,scheduleButton);card.appendChild(scheduleBox);
+  }
+  if(m.status!=="completed"){
    const form=document.createElement("form");form.style.display="grid";form.style.gap="10px";
    const scoreRow=document.createElement("div");scoreRow.style.display="grid";scoreRow.style.gridTemplateColumns="1fr 1fr";scoreRow.style.gap="8px";
    const score1=document.createElement("input");score1.type="number";score1.min="0";score1.required=true;score1.placeholder=teams[0].name+" · резултат";score1.className="admin-input";
