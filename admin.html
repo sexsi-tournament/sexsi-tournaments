@@ -1451,7 +1451,7 @@ async function loadEmailTournamentOptions(){
   const select=document.getElementById("emailTournamentSelect"),message=document.getElementById("tournamentEmailsMessage");
   if(!select||!message)return;
   select.replaceChildren();const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="ИЗБЕРИ ТУРНИР";select.appendChild(placeholder);
-  const {data,error}=await db.rpc("sexsi_admin_reward_tournaments");
+  const {data,error}=await db.rpc("sexsi_admin_list_tournaments");
   if(error){message.textContent="Грешка при зареждане на турнирите: "+error.message;return;}
   const rows=Array.isArray(data)?data:[];
   rows.forEach(t=>{const option=document.createElement("option");option.value=t.id;option.textContent=(t.name||t.tournament_code||"Tournament")+" · "+String(t.game_mode||"").toUpperCase()+" · "+(t.status||"");select.appendChild(option);});
