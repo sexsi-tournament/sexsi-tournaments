@@ -879,7 +879,7 @@ footer{
         <button class="secondary-button" id="sendTestTournamentEmailButton" type="button">ТЕСТОВ ИМЕЙЛ ДО МЕН</button>
         <button class="primary-button" id="sendTournamentEmailsButton" type="button">ИЗПРАТИ ДО ИГРАЧИТЕ</button>
       </div>
-      <p class="message" id="tournamentEmailsMessage" aria-live="polite">Избери турнир и попълни темата и съобщението.</p>
+      <p class="message" id="tournamentEmailsMessage" aria-live="polite">Попълни тема и съдържание и маркирай поне един получател.</p>
     </div>
   </section>
 
@@ -1503,7 +1503,7 @@ async function callTournamentEmailFunction(payload){
 }
 async function previewTournamentEmailRecipients(){
   const message=document.getElementById("tournamentEmailsMessage"),button=document.getElementById("previewTournamentEmailsButton"),payload=getTournamentEmailPayload();
-  if(!payload.tournament_id||!payload.subject||!payload.message){message.textContent="Попълни тема и съдържание и маркирай поне един получател.";return;}
+  if(!payload.subject||!payload.message){message.textContent="Попълни тема и съдържание.";return;}
   if(!payload.selected_user_ids.length){message.textContent="Маркирай поне един играч.";return;}
   button.disabled=true;message.textContent="Проверка на избраните получатели. Няма да бъде изпратен имейл...";
   try{const result=await callTournamentEmailFunction({...payload,dry_run:true});message.textContent="Проверката е успешна. Избрани получатели: "+result.recipients_count+". Нито един имейл не е изпратен.";}
