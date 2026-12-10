@@ -644,6 +644,7 @@ footer{
   <button class="menu-item active" data-view="dashboard">ОБЩ ПРЕГЛЕД</button>
 
   <button class="menu-item" data-view="2v2-teams">SEXSI 2V2 · ОТБОРИ</button>
+  <button class="menu-item" data-view="emails">ИМЕЙЛИ КЪМ ИГРАЧИТЕ</button>
   <button class="menu-item" data-view="create-tournament" data-owner-only hidden>＋ СЪЗДАЙ ТУРНИР</button>
   <button class="menu-item" data-view="tournaments" data-owner-only hidden>ВСИЧКИ ТУРНИРИ</button>
   <button class="menu-item" data-view="rewards">НАГРАДИ И ИЗПЛАЩАНИЯ</button>
@@ -853,6 +854,26 @@ footer{
         <thead><tr><th>ТУРНИР</th><th>КОД</th><th>ФОРМАТ</th><th>УЧАСТИЕ</th><th>СТАТУС</th><th>РЕГИСТРАЦИЯ</th><th>СЪЗДАДЕН</th><th>ДЕЙСТВИЯ</th></tr></thead>
         <tbody id="adminTournamentsList"></tbody>
       </table></div>
+    </div>
+  </section>
+
+  <section class="admin-view" id="emailsPanel">
+    <button class="secondary-button back-dashboard">← НАЗАД</button>
+    <div class="section-title">ИМЕЙЛИ КЪМ ИГРАЧИТЕ</div>
+    <p class="section-description">Изпращай официални съобщения до участниците в избран турнир. Първо можеш да провериш получателите, а тестовият имейл се изпраща само до имейла на администраторския акаунт.</p>
+    <div class="panel">
+      <label for="emailTournamentSelect">ИЗБЕРИ ТУРНИР</label>
+      <select id="emailTournamentSelect" class="admin-input" style="width:100%;margin:8px 0 14px"><option value="">ЗАРЕЖДАНЕ...</option></select>
+      <label for="tournamentEmailSubject">ТЕМА НА ИМЕЙЛА</label>
+      <input id="tournamentEmailSubject" class="admin-input" maxlength="180" placeholder="SEXSI TOURNAMENTS · Tournament update" style="width:100%;margin:8px 0 14px">
+      <label for="tournamentEmailMessage">СЪДЪРЖАНИЕ</label>
+      <textarea id="tournamentEmailMessage" class="admin-input" rows="9" maxlength="10000" placeholder="Напиши съобщението до играчите..." style="width:100%;margin:8px 0 14px;resize:vertical"></textarea>
+      <div style="display:flex;gap:9px;flex-wrap:wrap">
+        <button class="secondary-button" id="previewTournamentEmailsButton" type="button">ПРОВЕРИ ПОЛУЧАТЕЛИТЕ</button>
+        <button class="secondary-button" id="sendTestTournamentEmailButton" type="button">ТЕСТОВ ИМЕЙЛ ДО МЕН</button>
+        <button class="primary-button" id="sendTournamentEmailsButton" type="button">ИЗПРАТИ ДО ИГРАЧИТЕ</button>
+      </div>
+      <p class="message" id="tournamentEmailsMessage" aria-live="polite">Избери турнир и попълни темата и съобщението.</p>
     </div>
   </section>
 
@@ -1196,7 +1217,8 @@ const ADMIN_VIEW_PERMISSIONS = {
   players: "manage_players",
   "player-management": "manage_players",
   analytics: "view_analytics",
-  news: "manage_news"
+  news: "manage_news",
+  emails: "send_emails"
 };
 
 function applyAdminPermissions(access){
@@ -1413,6 +1435,53 @@ async function markRewardAsSent(reward,file,button){
 }
 const refreshAdminRewardsButton=document.getElementById("refreshAdminRewardsButton");
 if(refreshAdminRewardsButton)refreshAdminRewardsButton.addEventListener("click",loadAdminRewards);
+
+
+/* TOURNAMENT EMAILS */
+async function loadEmailTournamentOptions(){
+  const select=document.getElementById("emailTournamentSelect"),message=document.getElementById("tournamentEmailsMessage");
+  if(!select||!message)return;
+  select.replaceChildren();const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="ИЗБЕРИ ТУРНИР";select.appendChild(placeholder);
+  const {data,error}=await db.rpc("sexsi_admin_reward_tournaments");
+  if(error){message.textContent="Грешка при зареждане на турнирите: "+error.message;return;}
+  const rows=Array.isArray(data)?data:[];
+  rows.forEach(t=>{const option=document.createElement("option");option.value=t.id;option.textContent=(t.name||t.tournament_code||"Tournament")+" · "+String(t.game_mode||"").toUpperCase()+" · "+(t.status||"");select.appendChild(option);});
+  message.textContent=rows.length?"Налични турнири: "+rows.length+". Избери турнир, попълни съобщението и провери получателите.":"Няма намерени турнири.";
+}
+function getTournamentEmailPayload(){return {tournament_id:document.getElementById("emailTournamentSelect")?.value||"",subject:document.getElementById("tournamentEmailSubject")?.value.trim()||"",message:document.getElementById("tournamentEmailMessage")?.value.trim()||""};}
+async function callTournamentEmailFunction(payload){
+  const {data,error}=await db.functions.invoke("send-tournament-emails",{body:payload});
+  if(error)throw new Error(data?.error||error.message||"Email request failed.");
+  if(data?.error)throw new Error(data.error+(data.detail?": "+data.detail:""));
+  return data;
+}
+async function previewTournamentEmailRecipients(){
+  const message=document.getElementById("tournamentEmailsMessage"),button=document.getElementById("previewTournamentEmailsButton"),payload=getTournamentEmailPayload();
+  if(!payload.tournament_id||!payload.subject||!payload.message){message.textContent="Избери турнир и попълни тема и съдържание.";return;}
+  button.disabled=true;message.textContent="Проверка на получателите. Няма да бъде изпратен имейл...";
+  try{const result=await callTournamentEmailFunction({...payload,dry_run:true});message.textContent="Проверката е успешна. Получатели: "+result.recipients_count+". Нито един имейл не е изпратен.";}
+  catch(error){message.textContent="Грешка при проверката: "+error.message;}finally{button.disabled=false;}
+}
+async function sendTestTournamentEmail(){
+  const message=document.getElementById("tournamentEmailsMessage"),button=document.getElementById("sendTestTournamentEmailButton"),payload=getTournamentEmailPayload();
+  if(!payload.subject||!payload.message){message.textContent="Попълни тема и съдържание.";return;}
+  if(!confirm("Да изпратя ли тестов имейл само до имейл адреса на твоя администраторски акаунт?"))return;
+  button.disabled=true;message.textContent="Изпращане на тестов имейл...";
+  try{const result=await callTournamentEmailFunction({...payload,test_only:true});message.textContent="Тестовият имейл е приет от Gmail SMTP и е адресиран само до администраторския акаунт: "+result.recipient;}
+  catch(error){message.textContent="Грешка при тестовия имейл: "+error.message;}finally{button.disabled=false;}
+}
+async function sendTournamentEmails(){
+  const message=document.getElementById("tournamentEmailsMessage"),button=document.getElementById("sendTournamentEmailsButton"),payload=getTournamentEmailPayload();
+  if(!payload.tournament_id||!payload.subject||!payload.message){message.textContent="Избери турнир и попълни тема и съдържание.";return;}
+  const selected=document.getElementById("emailTournamentSelect")?.selectedOptions?.[0]?.textContent||"избрания турнир";
+  if(!confirm("ПОТВЪРЖДЕНИЕ\n\nЩе изпратиш имейл до всички регистрирани участници в "+selected+".\n\nПродължаваме ли?"))return;
+  button.disabled=true;message.textContent="Изпращане на имейлите. Не затваряй страницата...";
+  try{const result=await callTournamentEmailFunction(payload);message.textContent="Изпращането приключи. Успешно: "+result.sent+" · Неуспешно: "+result.failed+" · Общо получатели: "+result.recipients_count+".";if(Array.isArray(result.failures)&&result.failures.length)message.textContent+=" Неуспешни адреси: "+result.failures.map(x=>x.email).join(", ");}
+  catch(error){message.textContent="Грешка при изпращането: "+error.message;}finally{button.disabled=false;}
+}
+document.getElementById("previewTournamentEmailsButton")?.addEventListener("click",previewTournamentEmailRecipients);
+document.getElementById("sendTestTournamentEmailButton")?.addEventListener("click",sendTestTournamentEmail);
+document.getElementById("sendTournamentEmailsButton")?.addEventListener("click",sendTournamentEmails);
 
 async function loadAdminTournaments(){
   const message=document.getElementById("adminTournamentsMessage");
@@ -1768,6 +1837,9 @@ function showAdminView(viewName){
   }
   if(viewName==="rewards"){
     loadAdminRewards();
+  }
+  if(viewName==="emails"){
+    loadEmailTournamentOptions();
   }
   if(viewName==="moderator-reports"){
     loadModeratorReports();
