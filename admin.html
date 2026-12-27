@@ -988,6 +988,25 @@ footer{
           <tbody id="discordReminderUsersList"></tbody>
         </table>
       </div>
+    <div class="panel" style="border-color:#5865f2">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <h3>DISCORD SERVER · ОБЩНОСТ</h3>
+        <button class="primary-button" type="button" id="refreshDiscordServerButton">ОБНОВИ СЪРВЪРА</button>
+      </div>
+      <p class="message" id="discordServerMessage" aria-live="polite">Зареждане на Discord информацията...</p>
+      <div class="analytics-stats">
+        <div class="analytics-stat"><small>СЪРВЪР</small><strong id="discordServerName" style="font-size:17px">—</strong></div>
+        <div class="analytics-stat active"><small>ЧЛЕНОВЕ</small><strong id="discordServerMembers">—</strong></div>
+        <div class="analytics-stat"><small>АКТИВНИ / ONLINE</small><strong id="discordServerOnline">—</strong></div>
+        <div class="analytics-stat"><small>РОЛИ</small><strong id="discordServerRoles">—</strong></div>
+        <div class="analytics-stat"><small>КАНАЛИ</small><strong id="discordServerChannels">—</strong></div>
+      </div>
+      <h3>КАНАЛИ И КАТЕГОРИИ</h3>
+      <div id="discordServerChannelsList" style="display:grid;gap:8px"></div>
+      <h3 style="margin-top:22px">РОЛИ НА СЪРВЪРА</h3>
+      <div id="discordServerRolesList" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <p class="analytics-note">Броят на членовете и активните потребители е приблизителен според Discord. Не се показва личен списък с членове.</p>
+    </div>
     </div>
   </section>
 
@@ -1981,6 +2000,81 @@ async function loadModeratorReports(){
  });
 }
 document.getElementById("refreshModeratorReportsButton")?.addEventListener("click",loadModeratorReports);
+
+/* DISCORD SERVER OVERVIEW · READ ONLY */
+async function loadDiscordServerOverview(){
+  const message=document.getElementById("discordServerMessage");
+  const button=document.getElementById("refreshDiscordServerButton");
+  if(!message)return;
+  if(button)button.disabled=true;
+  message.textContent="Проверка на сесията и зареждане от Discord...";
+  message.style.color="var(--muted)";
+  try{
+    const {data:sessionData,error:sessionError}=await db.auth.getSession();
+    const token=sessionData?.session?.access_token;
+    if(sessionError||!token)throw new Error("Сесията е изтекла. Влез отново в администраторския панел.");
+    const {data,error}=await db.functions.invoke("discord-community-read",{body:{}});
+    if(error){
+      let detail="";
+      try{const response=error.context;if(response&&typeof response.clone==="function"){const body=await response.clone().json();detail=body?.error||"";}}catch(_){}
+      throw new Error(detail||error.message||"Неуспешно зареждане на Discord сървъра.");
+    }
+    if(!data?.success)throw new Error(data?.error||"Discord не върна информация.");
+    const guild=data.guild||{};
+    document.getElementById("discordServerName").textContent=guild.name||"—";
+    document.getElementById("discordServerMembers").textContent=Number.isFinite(guild.approximate_member_count)?guild.approximate_member_count.toLocaleString("bg-BG"):"—";
+    document.getElementById("discordServerOnline").textContent=Number.isFinite(guild.approximate_presence_count)?guild.approximate_presence_count.toLocaleString("bg-BG"):"—";
+    document.getElementById("discordServerRoles").textContent=(data.roles||[]).length;
+    document.getElementById("discordServerChannels").textContent=(data.channels||[]).length;
+    const channelRoot=document.getElementById("discordServerChannelsList");
+    channelRoot.replaceChildren();
+    const categories=Array.isArray(data.categories)?data.categories:[];
+    const channels=Array.isArray(data.channels)?data.channels:[];
+    categories.forEach(category=>{
+      const wrap=document.createElement("div");
+      wrap.style.cssText="background:#101010;border:1px solid var(--border);border-radius:8px;padding:12px";
+      const heading=document.createElement("strong");
+      heading.style.cssText="display:block;color:var(--gold);margin-bottom:8px;font-size:12px";
+      heading.textContent="⌄ "+category.name;
+      wrap.appendChild(heading);
+      channels.filter(channel=>channel.parent_id===category.id).forEach(channel=>{
+        const item=document.createElement("div");
+        item.style.cssText="padding:5px 3px;color:#ddd;font-size:13px";
+        item.textContent=(channel.type===2?"🔊 ":"# ")+channel.name;
+        wrap.appendChild(item);
+      });
+      channelRoot.appendChild(wrap);
+    });
+    const uncategorized=channels.filter(channel=>!channel.parent_id);
+    if(uncategorized.length){
+      const wrap=document.createElement("div");
+      wrap.style.cssText="background:#101010;border:1px solid var(--border);border-radius:8px;padding:12px";
+      uncategorized.forEach(channel=>{
+        const item=document.createElement("div");
+        item.style.cssText="padding:5px 3px;color:#ddd;font-size:13px";
+        item.textContent=(channel.type===2?"🔊 ":"# ")+channel.name;
+        wrap.appendChild(item);
+      });
+      channelRoot.appendChild(wrap);
+    }
+    if(!categories.length&&!channels.length)channelRoot.textContent="Discord не върна канали.";
+    const roleRoot=document.getElementById("discordServerRolesList");
+    roleRoot.replaceChildren();
+    (data.roles||[]).forEach(role=>{
+      const chip=document.createElement("span");
+      chip.style.cssText="display:inline-flex;align-items:center;background:#171717;border:1px solid var(--border);border-radius:20px;padding:7px 10px;font-size:12px;color:"+(role.color?"#"+Number(role.color).toString(16).padStart(6,"0"):"#ddd");
+      chip.textContent=role.name;
+      roleRoot.appendChild(chip);
+    });
+    message.textContent="Успешно заредено · "+new Date(data.fetched_at||Date.now()).toLocaleString("bg-BG");
+    message.style.color="var(--green)";
+  }catch(error){
+    console.error("Discord server overview:",error);
+    message.textContent=error.message||"Грешка при зареждането.";
+    message.style.color="#ff7777";
+  }finally{if(button)button.disabled=false;}
+}
+document.getElementById("refreshDiscordServerButton")?.addEventListener("click",loadDiscordServerOverview);
 
 /* DISCORD ACCOUNT STATISTICS */
 
